@@ -1,27 +1,49 @@
-import json,csv
+import csv
+import json
 from pathlib import Path
-from .models import Scenario,State
-from .physics import ignite,spread_step
-from .agents import fleet,dispatch
-def run(sc,policy):
-    s=State.create(sc);ignite(s,sc.ignitions);units=fleet()
-    for _ in range(sc.steps):
-        dispatch(s,units,policy)
-        for __ in range(sc.substeps):
-            spread_step(s,sc)
-            s.fuel*=1-np_clip(s.suppression*.02)
-    surv=sum(not s.burned[r,c] for r,c in sc.assets)/len(sc.assets)
-    return {"policy":policy,"seed":sc.seed,"burned_cells":int(s.burned.sum()),
-            "burned_area_ha":float(s.burned.sum()),"asset_survival":surv,
-            "resource_drops":sum(u.drops for u in units),"state":s}
-def np_clip(a): 
-    import numpy as np
-    return np.clip(a,0,.05)
-def benchmark(steps=48,seed=7,out="artifacts"):
-    Path(out).mkdir(exist_ok=True,parents=True); rows=[]
-    for p in ["freeburn","greedy","risk_aware"]:
-        z=run(Scenario(seed=seed,steps=steps),p);rows.append({k:v for k,v in z.items() if k!="state"})
-    (Path(out)/"benchmark.json").write_text(json.dumps(rows,indent=2))
-    with open(Path(out)/"benchmark.csv","w",newline="") as f:
-        w=csv.DictWriter(f,fieldnames=rows[0]);w.writeheader();w.writerows(rows)
+import numpy as np
+
+from .kernel import SimulationKernel
+from .models import Scenario
+
+
+def np_clip(a):
+    return np.clip(a, 0, 0.05)
+
+
+def run(sc: Scenario, policy: str):
+    kernel = SimulationKernel(sc)
+    metrics = kernel.run(sc.steps, policy=policy)
+    return {
+        "policy": policy,
+        "seed": sc.seed,
+        "tick": metrics.tick,
+        "state_version": metrics.state_version,
+        "burned_cells": metrics.burned_cells,
+        "burned_area_ha": metrics.burned_area_ha,
+        "active_cells": metrics.active_cells,
+        "extinguished_cells": metrics.extinguished_cells,
+        "firebreak_cells": metrics.firebreak_cells,
+        "breach_count": metrics.breach_count,
+        "spot_ignitions": metrics.spot_ignitions,
+        "asset_survival": metrics.asset_survival,
+        "containment_ratio": metrics.containment_ratio,
+        "resource_drops": metrics.resource_drops,
+        "firebreaks_built": metrics.firebreaks_built,
+        "config_hash": kernel.config_hash,
+        "state": kernel.state,
+    }
+
+
+def benchmark(steps: int = 48, seed: int = 7, out: str = "artifacts"):
+    Path(out).mkdir(exist_ok=True, parents=True)
+    rows = []
+    for p in ["freeburn", "greedy", "risk_aware"]:
+        z = run(Scenario(seed=seed, steps=steps), p)
+        rows.append({k: v for k, v in z.items() if k != "state"})
+    (Path(out) / "benchmark.json").write_text(json.dumps(rows, indent=2) + "\n")
+    with open(Path(out) / "benchmark.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
     return rows
