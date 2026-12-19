@@ -136,6 +136,8 @@ export function ControlSidebar({
                 <>
                   <option value="deterministic_optimized">Deterministic optimized</option>
                   <option value="adaption_guided">Adaption guided</option>
+                  <option value="foundry_learned">Foundry learned (unpromoted candidate)</option>
+                  <option value="adaptive_ppo">Adaptive PPO (unpromoted candidate)</option>
                 </>
               )}
             </select>

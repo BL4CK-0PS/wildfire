@@ -1,5 +1,8 @@
 import type {
   ApiInfo,
+  CompareResponse,
+  ForgeExperiment,
+  IntelligenceStatus,
   LiveRunResult,
   LiveRunStateResponse,
   LiveRunStatus,
@@ -156,6 +159,34 @@ export async function compileMissionBrief(
     body: JSON.stringify({
       brief_text: briefText,
       base_config: buildMissionConfigPayload(scenario, cfg),
+    }),
+  });
+}
+
+export async function getIntelligenceStatus(base: string): Promise<IntelligenceStatus> {
+  return fetchJson<IntelligenceStatus>(`${base}/api/intelligence/status`);
+}
+
+export async function getForgeExperiments(base: string): Promise<ForgeExperiment[]> {
+  const res = await fetchJson<{ experiments: ForgeExperiment[] }>(`${base}/api/forge/experiments`);
+  return res.experiments;
+}
+
+export async function comparePolicies(
+  base: string,
+  policies: string[],
+  cfg: RunConfig,
+): Promise<CompareResponse> {
+  return fetchJson<CompareResponse>(`${base}/api/intelligence/compare`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      policies,
+      seeds: [cfg.seed],
+      steps: Math.min(cfg.steps, 96),
+      wind_speed: cfg.wind_speed,
+      wind_dir_deg: cfg.wind_dir_deg,
+      moisture: cfg.moisture,
     }),
   });
 }

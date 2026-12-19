@@ -3,7 +3,9 @@ export type PolicyId =
   | "greedy"
   | "risk_aware"
   | "deterministic_optimized"
-  | "adaption_guided";
+  | "adaption_guided"
+  | "foundry_learned"
+  | "adaptive_ppo";
 
 export type LayerKey =
   | "terrain"
@@ -225,3 +227,59 @@ export interface CellCoord {
 }
 
 export type PillVariant = "neutral" | "ok" | "warn" | "danger" | "muted";
+
+export interface LearnedPolicyStatus {
+  policy: string;
+  family: "foundry" | "adaptive";
+  available: boolean;
+  runnable: boolean;
+  torch_available: boolean;
+  checkpoint: string | null;
+  model_id: string | null;
+  origin: "env" | "registry_champion" | "latest_checkpoint" | "none";
+  promoted: boolean;
+  detail: string;
+}
+
+export interface IntelligenceStatus {
+  torch_available: boolean;
+  registry_present: boolean;
+  policies: Record<string, LearnedPolicyStatus>;
+  counts: {
+    forge_experiments: number;
+    foundry_models: number;
+    adaptive_models: number;
+    foundry_checkpoints: number;
+    adaptive_checkpoints: number;
+  };
+  champion_note: string;
+}
+
+export interface ForgeExperiment {
+  experiment_id: string;
+  name: string | null;
+  status: string | null;
+  scenario_count: number | null;
+  total_episodes: number | null;
+  policies: string[] | null;
+}
+
+export interface CompareResultRow {
+  policy: string;
+  mean: Record<string, number>;
+  learned_policy: {
+    model_id: string | null;
+    promoted: boolean;
+    active: boolean;
+    decisions: number;
+    fallbacks: number;
+    error: string | null;
+  } | null;
+}
+
+export interface CompareResponse {
+  steps: number;
+  seeds: number[];
+  results: CompareResultRow[];
+  note: string;
+}

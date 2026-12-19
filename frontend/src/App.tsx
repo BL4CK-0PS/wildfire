@@ -43,6 +43,7 @@ import { TimelineBar } from "./components/TimelineBar";
 import { ResultsPanel } from "./components/ResultsPanel";
 import { AdaptionPanel } from "./components/AdaptionPanel";
 import { SystemNotesPanel } from "./components/SystemNotesPanel";
+import { IntelligencePanel } from "./components/IntelligencePanel";
 import "./index.css";
 
 const DEFAULT_LAYERS: LayerVisibility = {
@@ -750,6 +751,7 @@ export function App() {
             note={historyNote}
             isDemo={historyIsDemo}
           />
+          <IntelligencePanel apiInfo={apiInfo} config={config} />
           <SystemNotesPanel apiInfo={apiInfo} activeRunId={activeRunId} />
         </section>
       </main>

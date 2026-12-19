@@ -43,6 +43,8 @@ export function policyLabel(policy: string): string {
     risk_aware_kishanth: "Risk-aware (Kishanth)",
     deterministic_optimized: "Deterministic optimized",
     adaption_guided: "Adaption guided",
+    foundry_learned: "Foundry learned (MLP)",
+    adaptive_ppo: "Adaptive PPO",
   };
   return map[policy] ?? policy;
 }

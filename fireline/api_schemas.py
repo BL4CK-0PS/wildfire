@@ -12,6 +12,8 @@ PolicyLiteral = Literal[
     "freeburn",
     "deterministic_optimized",
     "adaption_guided",
+    "foundry_learned",
+    "adaptive_ppo",
 ]
 
 
@@ -69,6 +71,7 @@ class RunResultResponse(APIModel):
     sim_minutes: float | None = None
     state_version: int | None = None
     adaption_metrics: dict[str, Any] | None = None
+    learned_policy: dict[str, Any] | None = None
 
 
 class RunSummaryResponse(APIModel):
