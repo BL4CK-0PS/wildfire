@@ -1,0 +1,4 @@
+policy,seed,burned_cells,burned_area_ha,asset_survival,resource_drops
+freeburn,7,3564,3564.0,0.3333333333333333,0
+greedy,7,3564,3564.0,0.3333333333333333,5
+risk_aware,7,3564,3564.0,0.3333333333333333,5

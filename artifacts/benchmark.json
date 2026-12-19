@@ -1,0 +1,26 @@
+[
+  {
+    "policy": "freeburn",
+    "seed": 7,
+    "burned_cells": 3564,
+    "burned_area_ha": 3564.0,
+    "asset_survival": 0.3333333333333333,
+    "resource_drops": 0
+  },
+  {
+    "policy": "greedy",
+    "seed": 7,
+    "burned_cells": 3564,
+    "burned_area_ha": 3564.0,
+    "asset_survival": 0.3333333333333333,
+    "resource_drops": 5
+  },
+  {
+    "policy": "risk_aware",
+    "seed": 7,
+    "burned_cells": 3564,
+    "burned_area_ha": 3564.0,
+    "asset_survival": 0.3333333333333333,
+    "resource_drops": 5
+  }
+]
