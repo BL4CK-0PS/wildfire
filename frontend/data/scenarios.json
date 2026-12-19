@@ -1,0 +1,51 @@
+﻿{
+  "schema_version": "1.0.0",
+  "source": "Local frontend scenario presets (aligned to fireline.models.Scenario defaults).",
+  "scenarios": [
+    {
+      "id": "ooty_demo_01",
+      "name": "Ooty Demo - East Wind",
+      "description": "Default 64x64 synthetic Ooty scenario. Easterly wind pushes the fire toward the eastern assets.",
+      "seed": 7,
+      "steps": 48,
+      "wind_speed": 5.0,
+      "wind_dir_deg": 90.0,
+      "moisture": 0.25,
+      "ignitions": [[32, 20]],
+      "assets": [[32, 52], [12, 48], [50, 48]],
+      "asset_ids": ["A_HUB", "A_NORTH", "A_SOUTH"],
+      "base_location": [32, 4],
+      "refill_locations": [[8,8],[55,8],[8,55],[55,55],[32,4]]
+    },
+    {
+      "id": "ooty_high_wind",
+      "name": "High Wind Stress",
+      "description": "Stronger wind and drier fuel to stress containment and asset defense.",
+      "seed": 11,
+      "steps": 48,
+      "wind_speed": 8.0,
+      "wind_dir_deg": 75.0,
+      "moisture": 0.18,
+      "ignitions": [[30, 18]],
+      "assets": [[32, 52], [12, 48], [50, 48]],
+      "asset_ids": ["A_HUB", "A_NORTH", "A_SOUTH"],
+      "base_location": [32, 4],
+      "refill_locations": [[8,8],[55,8],[8,55],[55,55],[32,4]]
+    },
+    {
+      "id": "ooty_moist",
+      "name": "Moist Defensive",
+      "description": "Higher moisture slows spread; useful for baseline vs optimized comparison.",
+      "seed": 19,
+      "steps": 48,
+      "wind_speed": 3.0,
+      "wind_dir_deg": 110.0,
+      "moisture": 0.40,
+      "ignitions": [[34, 22]],
+      "assets": [[32, 52], [12, 48], [50, 48]],
+      "asset_ids": ["A_HUB", "A_NORTH", "A_SOUTH"],
+      "base_location": [32, 4],
+      "refill_locations": [[8,8],[55,8],[8,55],[55,55],[32,4]]
+    }
+  ]
+}

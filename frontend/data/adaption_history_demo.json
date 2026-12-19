@@ -1,0 +1,70 @@
+﻿{
+  "source": "Static UI demo sample (NOT from live Adaption API).",
+  "note": "Illustrates directive/history panel format. Real Adaption trace appears when backend exposes a trace endpoint or when integrated artifact records are loaded.",
+  "items": [
+    {
+      "tick": 0,
+      "state_version": 0,
+      "accepted": true,
+      "fallback_used": true,
+      "mode": "offline_fallback",
+      "directive_strategy": "HEAD_FIRE",
+      "directive_source": "deterministic_fallback",
+      "rationale": "Early/wind-driven phase (wind=5.0, active=1); attacking downwind head fire in sectors S20.",
+      "confidence": 0.72,
+      "priority_sectors": ["S20", "S21", "S31"],
+      "priority_assets": ["A_HUB"],
+      "planning_horizon_ticks": 2,
+      "latency_ms": 0.4,
+      "validation_errors": []
+    },
+    {
+      "tick": 8,
+      "state_version": 8,
+      "accepted": true,
+      "fallback_used": true,
+      "mode": "offline_fallback",
+      "directive_strategy": "FLANK_CONTAINMENT",
+      "directive_source": "deterministic_fallback",
+      "rationale": "Mature fire perimeter; pinching flanks across sectors S21 S22 S31 to slow lateral growth.",
+      "confidence": 0.72,
+      "priority_sectors": ["S21", "S22", "S31"],
+      "priority_assets": ["A_HUB"],
+      "planning_horizon_ticks": 3,
+      "latency_ms": 0.3,
+      "validation_errors": []
+    },
+    {
+      "tick": 16,
+      "state_version": 16,
+      "accepted": true,
+      "fallback_used": true,
+      "mode": "offline_fallback",
+      "directive_strategy": "ASSET_PROTECTION",
+      "directive_source": "deterministic_fallback",
+      "rationale": "Asset threat elevated for A_HUB; shifting units to defend priority assets and hold eastern approach.",
+      "confidence": 0.72,
+      "priority_sectors": ["S21", "S22", "S32"],
+      "priority_assets": ["A_HUB", "A_NORTH"],
+      "planning_horizon_ticks": 2,
+      "latency_ms": 0.3,
+      "validation_errors": []
+    },
+    {
+      "tick": 24,
+      "state_version": 24,
+      "accepted": true,
+      "fallback_used": true,
+      "mode": "offline_fallback",
+      "directive_strategy": "ASSET_PROTECTION",
+      "directive_source": "deterministic_fallback",
+      "rationale": "Continued eastern pressure; maintain protection posture while conserving remaining aerial capacity.",
+      "confidence": 0.70,
+      "priority_sectors": ["S22", "S32"],
+      "priority_assets": ["A_HUB", "A_NORTH"],
+      "planning_horizon_ticks": 2,
+      "latency_ms": 0.3,
+      "validation_errors": []
+    }
+  ]
+}
