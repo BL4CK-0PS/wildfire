@@ -1,0 +1,645 @@
+{
+  "schema_version": "1.0.0",
+  "adaption_mode": "offline_fallback",
+  "adaption_key_configured": false,
+  "notes": "Hosted Adaption inference was not active (ADAPTION_API_KEY not set); adaption_guided ran deterministically using the verified offline fallback.",
+  "summaries": [
+    {
+      "policy": "freeburn",
+      "mode": "baseline_legacy",
+      "n_seeds": 5,
+      "burned_cells": {
+        "median": 3244.0,
+        "min": 3208.0,
+        "max": 3313.0,
+        "iqr": 32.0
+      },
+      "asset_survival": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.3333,
+        "iqr": 0.0
+      },
+      "resource_drops": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "firebreaks_built": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "travel_distance": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "breach_count": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "runtime_ms": {
+        "median": 103.56,
+        "min": 102.96,
+        "max": 104.15,
+        "iqr": 0.8
+      }
+    },
+    {
+      "policy": "greedy",
+      "mode": "baseline_legacy",
+      "n_seeds": 5,
+      "burned_cells": {
+        "median": 3244.0,
+        "min": 3208.0,
+        "max": 3313.0,
+        "iqr": 31.0
+      },
+      "asset_survival": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.3333,
+        "iqr": 0.0
+      },
+      "resource_drops": {
+        "median": 2.0,
+        "min": 0.0,
+        "max": 4.0,
+        "iqr": 2.0
+      },
+      "firebreaks_built": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "travel_distance": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "breach_count": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "runtime_ms": {
+        "median": 120.0,
+        "min": 118.56,
+        "max": 122.48,
+        "iqr": 1.54
+      }
+    },
+    {
+      "policy": "risk_aware",
+      "mode": "baseline_legacy",
+      "n_seeds": 5,
+      "burned_cells": {
+        "median": 3244.0,
+        "min": 3208.0,
+        "max": 3313.0,
+        "iqr": 31.0
+      },
+      "asset_survival": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.3333,
+        "iqr": 0.0
+      },
+      "resource_drops": {
+        "median": 2.0,
+        "min": 0.0,
+        "max": 4.0,
+        "iqr": 2.0
+      },
+      "firebreaks_built": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "travel_distance": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "breach_count": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "runtime_ms": {
+        "median": 120.08,
+        "min": 117.59,
+        "max": 124.11,
+        "iqr": 2.99
+      }
+    },
+    {
+      "policy": "deterministic_optimized",
+      "mode": "offline_fallback",
+      "n_seeds": 5,
+      "burned_cells": {
+        "median": 3213.0,
+        "min": 3171.0,
+        "max": 3276.0,
+        "iqr": 59.0
+      },
+      "asset_survival": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.3333,
+        "iqr": 0.3333
+      },
+      "resource_drops": {
+        "median": 12.0,
+        "min": 11.0,
+        "max": 16.0,
+        "iqr": 4.0
+      },
+      "firebreaks_built": {
+        "median": 22.0,
+        "min": 12.0,
+        "max": 30.0,
+        "iqr": 15.0
+      },
+      "travel_distance": {
+        "median": 370.0,
+        "min": 333.0,
+        "max": 389.0,
+        "iqr": 27.0
+      },
+      "breach_count": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "runtime_ms": {
+        "median": 443.32,
+        "min": 437.65,
+        "max": 452.57,
+        "iqr": 5.28
+      }
+    },
+    {
+      "policy": "adaption_guided",
+      "mode": "offline_fallback",
+      "n_seeds": 5,
+      "burned_cells": {
+        "median": 3222.0,
+        "min": 3193.0,
+        "max": 3304.0,
+        "iqr": 50.0
+      },
+      "asset_survival": {
+        "median": 0.3333,
+        "min": 0.0,
+        "max": 0.6667,
+        "iqr": 0.3333
+      },
+      "resource_drops": {
+        "median": 7.0,
+        "min": 2.0,
+        "max": 10.0,
+        "iqr": 5.0
+      },
+      "firebreaks_built": {
+        "median": 13.0,
+        "min": 4.0,
+        "max": 28.0,
+        "iqr": 10.0
+      },
+      "travel_distance": {
+        "median": 404.0,
+        "min": 384.0,
+        "max": 442.0,
+        "iqr": 54.0
+      },
+      "breach_count": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "iqr": 0.0
+      },
+      "runtime_ms": {
+        "median": 452.49,
+        "min": 431.45,
+        "max": 495.03,
+        "iqr": 44.63
+      }
+    }
+  ],
+  "runs": [
+    {
+      "policy": "freeburn",
+      "seed": 7,
+      "burned_cells": 3236,
+      "burned_area_ha": 3236.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 104.15,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "freeburn",
+      "seed": 11,
+      "burned_cells": 3313,
+      "burned_area_ha": 3313.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 102.96,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "freeburn",
+      "seed": 19,
+      "burned_cells": 3208,
+      "burned_area_ha": 3208.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 104.07,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "freeburn",
+      "seed": 23,
+      "burned_cells": 3244,
+      "burned_area_ha": 3244.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 103.27,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "freeburn",
+      "seed": 31,
+      "burned_cells": 3268,
+      "burned_area_ha": 3268.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 103.56,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "greedy",
+      "seed": 7,
+      "burned_cells": 3237,
+      "burned_area_ha": 3237.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 3,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 119.3,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "greedy",
+      "seed": 11,
+      "burned_cells": 3313,
+      "burned_area_ha": 3313.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 1,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 120.84,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "greedy",
+      "seed": 19,
+      "burned_cells": 3208,
+      "burned_area_ha": 3208.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 4,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 120.0,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "greedy",
+      "seed": 23,
+      "burned_cells": 3244,
+      "burned_area_ha": 3244.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 2,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 118.56,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "greedy",
+      "seed": 31,
+      "burned_cells": 3268,
+      "burned_area_ha": 3268.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 122.48,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "risk_aware",
+      "seed": 7,
+      "burned_cells": 3237,
+      "burned_area_ha": 3237.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 3,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 121.51,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "risk_aware",
+      "seed": 11,
+      "burned_cells": 3313,
+      "burned_area_ha": 3313.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 1,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 124.11,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "risk_aware",
+      "seed": 19,
+      "burned_cells": 3208,
+      "burned_area_ha": 3208.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 4,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 120.08,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "risk_aware",
+      "seed": 23,
+      "burned_cells": 3244,
+      "burned_area_ha": 3244.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 2,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 117.59,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "risk_aware",
+      "seed": 31,
+      "burned_cells": 3268,
+      "burned_area_ha": 3268.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 0,
+      "firebreaks_built": 0,
+      "travel_distance": 0,
+      "breach_count": 0,
+      "runtime_ms": 118.52,
+      "mode": "baseline_legacy"
+    },
+    {
+      "policy": "deterministic_optimized",
+      "seed": 7,
+      "burned_cells": 3213,
+      "burned_area_ha": 3213.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 11,
+      "firebreaks_built": 12,
+      "travel_distance": 370,
+      "breach_count": 0,
+      "runtime_ms": 443.32,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "deterministic_optimized",
+      "seed": 11,
+      "burned_cells": 3276,
+      "burned_area_ha": 3276.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 15,
+      "firebreaks_built": 30,
+      "travel_distance": 344,
+      "breach_count": 0,
+      "runtime_ms": 446.84,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "deterministic_optimized",
+      "seed": 19,
+      "burned_cells": 3171,
+      "burned_area_ha": 3171.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 12,
+      "firebreaks_built": 22,
+      "travel_distance": 371,
+      "breach_count": 0,
+      "runtime_ms": 441.56,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "deterministic_optimized",
+      "seed": 23,
+      "burned_cells": 3197,
+      "burned_area_ha": 3197.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 16,
+      "firebreaks_built": 30,
+      "travel_distance": 333,
+      "breach_count": 0,
+      "runtime_ms": 452.57,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "deterministic_optimized",
+      "seed": 31,
+      "burned_cells": 3256,
+      "burned_area_ha": 3256.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 11,
+      "firebreaks_built": 15,
+      "travel_distance": 389,
+      "breach_count": 0,
+      "runtime_ms": 437.65,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "adaption_guided",
+      "seed": 7,
+      "burned_cells": 3202,
+      "burned_area_ha": 3202.0,
+      "asset_survival": 0.6667,
+      "assets_saved": 2,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 10,
+      "firebreaks_built": 28,
+      "travel_distance": 384,
+      "breach_count": 0,
+      "runtime_ms": 431.45,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "adaption_guided",
+      "seed": 11,
+      "burned_cells": 3304,
+      "burned_area_ha": 3304.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 3,
+      "firebreaks_built": 4,
+      "travel_distance": 439,
+      "breach_count": 0,
+      "runtime_ms": 452.49,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "adaption_guided",
+      "seed": 19,
+      "burned_cells": 3193,
+      "burned_area_ha": 3193.0,
+      "asset_survival": 0.0,
+      "assets_saved": 0,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 2,
+      "firebreaks_built": 4,
+      "travel_distance": 442,
+      "breach_count": 0,
+      "runtime_ms": 434.71,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "adaption_guided",
+      "seed": 23,
+      "burned_cells": 3222,
+      "burned_area_ha": 3222.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 7,
+      "firebreaks_built": 13,
+      "travel_distance": 404,
+      "breach_count": 0,
+      "runtime_ms": 495.03,
+      "mode": "offline_fallback"
+    },
+    {
+      "policy": "adaption_guided",
+      "seed": 31,
+      "burned_cells": 3252,
+      "burned_area_ha": 3252.0,
+      "asset_survival": 0.3333,
+      "assets_saved": 1,
+      "assets_total": 3,
+      "containment_tick": null,
+      "resource_drops": 8,
+      "firebreaks_built": 14,
+      "travel_distance": 385,
+      "breach_count": 0,
+      "runtime_ms": 479.34,
+      "mode": "offline_fallback"
+    }
+  ]
+}

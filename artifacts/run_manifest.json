@@ -1,0 +1,18 @@
+{
+  "owner": "Kishanth (AI, Adaption, Data, Tactical Intelligence, Optimizer, Evaluation)",
+  "schema_version": "1.0.0",
+  "offline_verified": true,
+  "deterministic_reproducibility_verified": true,
+  "adaption_api_key_present_in_env": false,
+  "secrets_stored_in_artifacts": false,
+  "benchmark_sha256": "0d8bf1101c297f37e668ce4ba550357ce405a3d77cc61cc8c1c35dbb0147eb93",
+  "artifacts": [
+    "artifacts/data_audit.json",
+    "artifacts/risk_evaluation.json",
+    "artifacts/benchmark_kishanth.json",
+    "artifacts/benchmark_kishanth.csv",
+    "artifacts/adaption_trace.json",
+    "artifacts/mission_adaptation_demo.json",
+    "artifacts/run_manifest.json"
+  ]
+}

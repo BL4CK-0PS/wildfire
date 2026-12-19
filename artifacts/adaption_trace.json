@@ -1,0 +1,536 @@
+{
+  "metrics": {
+    "total_decisions": 18,
+    "directive_acceptance_rate": 1.0,
+    "fallback_rate": 1.0,
+    "hosted_calls": 0,
+    "rejection_count": 0,
+    "strategy_change_count": 4,
+    "avg_latency_ms": 0.0456
+  },
+  "mode": "offline_fallback",
+  "trace_seed_7": [
+    {
+      "tick": 0,
+      "state_version": 0,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0909,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 0,
+        "state_version": 0,
+        "active_cells": 1,
+        "burned_cells": 0,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 1.0,
+        "max_asset_threat": 0.0695,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "head_fire",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=0 burned_delta=+1 drops=0 fb=0"
+    },
+    {
+      "tick": 2,
+      "state_version": 2,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.036,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 2,
+        "state_version": 2,
+        "active_cells": 11,
+        "burned_cells": 9,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 1.0,
+        "max_asset_threat": 0.0968,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "head_fire",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=2 burned_delta=+4 drops=0 fb=0"
+    },
+    {
+      "tick": 4,
+      "state_version": 4,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0344,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 4,
+        "state_version": 4,
+        "active_cells": 23,
+        "burned_cells": 24,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 1.0,
+        "max_asset_threat": 0.1309,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "head_fire",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=4 burned_delta=+16 drops=0 fb=0"
+    },
+    {
+      "tick": 6,
+      "state_version": 6,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0391,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 6,
+        "state_version": 6,
+        "active_cells": 55,
+        "burned_cells": 63,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 1.0,
+        "max_asset_threat": 0.187,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "flank_containment",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=6 burned_delta=+36 drops=0 fb=0"
+    },
+    {
+      "tick": 8,
+      "state_version": 8,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0417,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 8,
+        "state_version": 8,
+        "active_cells": 86,
+        "burned_cells": 122,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9684,
+        "max_asset_threat": 0.2205,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "flank_containment",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=8 burned_delta=+48 drops=0 fb=0"
+    },
+    {
+      "tick": 10,
+      "state_version": 10,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0407,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 10,
+        "state_version": 10,
+        "active_cells": 123,
+        "burned_cells": 219,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9684,
+        "max_asset_threat": 0.2865,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "flank_containment",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=10 burned_delta=+56 drops=1 fb=0"
+    },
+    {
+      "tick": 12,
+      "state_version": 12,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0446,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 12,
+        "state_version": 12,
+        "active_cells": 142,
+        "burned_cells": 331,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9368,
+        "max_asset_threat": 0.4319,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=12 burned_delta=+64 drops=0 fb=0"
+    },
+    {
+      "tick": 14,
+      "state_version": 14,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.043,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 14,
+        "state_version": 14,
+        "active_cells": 179,
+        "burned_cells": 469,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9368,
+        "max_asset_threat": 0.469,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=14 burned_delta=+93 drops=0 fb=0"
+    },
+    {
+      "tick": 16,
+      "state_version": 16,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0503,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 16,
+        "state_version": 16,
+        "active_cells": 238,
+        "burned_cells": 658,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9368,
+        "max_asset_threat": 0.5092,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=16 burned_delta=+102 drops=1 fb=9"
+    },
+    {
+      "tick": 18,
+      "state_version": 18,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0469,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 18,
+        "state_version": 18,
+        "active_cells": 287,
+        "burned_cells": 872,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9228,
+        "max_asset_threat": 0.6907,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=18 burned_delta=+133 drops=0 fb=0"
+    },
+    {
+      "tick": 20,
+      "state_version": 20,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0448,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 20,
+        "state_version": 20,
+        "active_cells": 373,
+        "burned_cells": 1149,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.9228,
+        "max_asset_threat": 0.8465,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=20 burned_delta=+188 drops=1 fb=2"
+    },
+    {
+      "tick": 22,
+      "state_version": 22,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0432,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 22,
+        "state_version": 22,
+        "active_cells": 449,
+        "burned_cells": 1506,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8912,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=22 burned_delta=+187 drops=0 fb=0"
+    },
+    {
+      "tick": 24,
+      "state_version": 24,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0418,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 24,
+        "state_version": 24,
+        "active_cells": 452,
+        "burned_cells": 1871,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8772,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=24 burned_delta=+174 drops=1 fb=0"
+    },
+    {
+      "tick": 26,
+      "state_version": 26,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0497,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 26,
+        "state_version": 26,
+        "active_cells": 418,
+        "burned_cells": 2219,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8456,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=26 burned_delta=+149 drops=1 fb=4"
+    },
+    {
+      "tick": 28,
+      "state_version": 28,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.046,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 28,
+        "state_version": 28,
+        "active_cells": 377,
+        "burned_cells": 2523,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8316,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=28 burned_delta=+131 drops=1 fb=1"
+    },
+    {
+      "tick": 30,
+      "state_version": 30,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0411,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 30,
+        "state_version": 30,
+        "active_cells": 300,
+        "burned_cells": 2769,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "flank_containment",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 4,
+      "outcome_note": "tick=30 burned_delta=+103 drops=0 fb=0"
+    },
+    {
+      "tick": 32,
+      "state_version": 32,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0406,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 32,
+        "state_version": 32,
+        "active_cells": 246,
+        "burned_cells": 2966,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "flank_containment",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=32 burned_delta=+82 drops=0 fb=0"
+    },
+    {
+      "tick": 34,
+      "state_version": 34,
+      "mode": "offline_fallback",
+      "accepted": true,
+      "fallback_used": true,
+      "latency_ms": 0.0465,
+      "context_summary": {
+        "scenario_id": "default_ooty_64x64",
+        "tick": 34,
+        "state_version": 34,
+        "active_cells": 175,
+        "burned_cells": 3116,
+        "wind_speed": 4.5,
+        "wind_dir_deg": 90.0,
+        "fleet_remaining_ratio": 0.8,
+        "max_asset_threat": 1.0,
+        "priority_assets": [],
+        "restricted_kinds": []
+      },
+      "raw_response_sanitized": "",
+      "validation_errors": [
+        "offline_mode enabled or ADAPTION_API_KEY absent; deterministic fallback selected."
+      ],
+      "directive_strategy": "asset_protection",
+      "directive_source": "deterministic_fallback",
+      "plan_assignment_count": 5,
+      "outcome_note": "tick=34 burned_delta=+50 drops=1 fb=3"
+    }
+  ]
+}

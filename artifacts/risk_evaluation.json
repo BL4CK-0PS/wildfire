@@ -1,0 +1,93 @@
+{
+  "data_note": "Trained and evaluated on synthetic CA incidents only (not real-world wildfire telemetry).",
+  "horizon_substeps": 4,
+  "train_samples": 45850,
+  "train_positive_rate": 0.01832,
+  "models": {
+    "logistic_risk_numpy_v1": {
+      "model_name": "logistic_risk_numpy_v1",
+      "split_strategy": "incident_and_spatial_holdout",
+      "train_incidents": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "test_incidents": [
+        201,
+        202
+      ],
+      "n_test_cells": 23004,
+      "positive_rate": 0.01826,
+      "pr_auc": 0.31395,
+      "brier_score": 0.01474,
+      "threshold": 0.35,
+      "iou": 0.15771,
+      "f1": 0.27245,
+      "ece_calibration": 0.00741,
+      "predicted_to_observed_area_ratio": 1.24343,
+      "lightgbm_available": false,
+      "feature_weights": {
+        "active_nbr_pressure": 0.1251,
+        "wind_aligned_pressure": 0.3047,
+        "slope_advantage": 0.1083,
+        "fuel": 0.054,
+        "dryness": 0.0107,
+        "suppression_wetness": 0.0,
+        "is_firebreak": 0.0,
+        "log_dist_active": -0.2947
+      }
+    },
+    "heuristic_front_baseline": {
+      "model_name": "heuristic_front_baseline",
+      "split_strategy": "incident_and_spatial_holdout",
+      "train_incidents": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "test_incidents": [
+        201,
+        202
+      ],
+      "n_test_cells": 23004,
+      "positive_rate": 0.01826,
+      "pr_auc": 0.27679,
+      "brier_score": 0.01467,
+      "threshold": 0.35,
+      "iou": 0.05206,
+      "f1": 0.09897,
+      "ece_calibration": 0.00943,
+      "predicted_to_observed_area_ratio": 0.48676,
+      "lightgbm_available": false,
+      "feature_weights": {}
+    },
+    "random_baseline": {
+      "model_name": "random_baseline",
+      "split_strategy": "incident_and_spatial_holdout",
+      "train_incidents": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "test_incidents": [
+        201,
+        202
+      ],
+      "n_test_cells": 23004,
+      "positive_rate": 0.01826,
+      "pr_auc": 0.01883,
+      "brier_score": 0.33346,
+      "threshold": 0.5,
+      "iou": 0.01873,
+      "f1": 0.03677,
+      "ece_calibration": 0.48315,
+      "predicted_to_observed_area_ratio": 27.46275,
+      "lightgbm_available": false,
+      "feature_weights": {}
+    }
+  },
+  "lightgbm_note": "lightgbm not installed in current offline venv; using pure-NumPy calibrated logistic baseline."
+}

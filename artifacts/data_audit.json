@@ -1,0 +1,150 @@
+{
+  "provenance": {
+    "dataset_id": "ooty_synthetic_64x64",
+    "source_kind": "synthetic_benchmark",
+    "source_description": "Synthetic ridge/fuel/moisture benchmark grid (not real-world observed data).",
+    "seed": 7,
+    "checksum_sha256": "78d6a18766348230e6b78aed00dcc10a3c7ad4a82b546014189e1a2f27211e3f",
+    "license_note": "Project-generated synthetic test dataset.",
+    "real_world_validated": false
+  },
+  "coordinate_convention": {
+    "grid_size": 64,
+    "cell_size_m": 100.0,
+    "row_axis": "north_to_south_increasing (0=north, 63=south)",
+    "col_axis": "west_to_east_increasing (0=west, 63=east)",
+    "wind_dir_convention": "clockwise_from_north_toward_vector (0=N, 90=E, 180=S, 270=W); matches physics.py",
+    "units": {
+      "fuel": "normalized_load [0.0, 1.0]",
+      "moisture": "gravimetric_fraction [0.05, 0.80]",
+      "elevation": "relative_elevation_m_or_zscore (finite float32)",
+      "firebreak": "boolean_barrier (0 or 1)",
+      "valid_mask": "boolean_observed_cell (True=valid input, False=imputed/missing)"
+    }
+  },
+  "counts": {
+    "total_records": 4100,
+    "valid_records": 4093,
+    "duplicate_records": 2,
+    "missing_value_records": 3,
+    "clipped_records": 2,
+    "quarantined_records": 7,
+    "imputed_cells": 3
+  },
+  "valid_cell_coverage": 0.9993,
+  "channel_stats": {
+    "fuel": {
+      "min": 0.0,
+      "median": 0.69084,
+      "mean": 0.68774,
+      "max": 1.0,
+      "std": 0.15437
+    },
+    "moisture": {
+      "min": 0.09162,
+      "median": 0.25098,
+      "mean": 0.25077,
+      "max": 0.8,
+      "std": 0.04998
+    },
+    "elevation": {
+      "min": -1.69067,
+      "median": -0.03249,
+      "mean": -0.02242,
+      "max": 1.53686,
+      "std": 0.59167
+    }
+  },
+  "quarantine_sample": [
+    {
+      "index": 500,
+      "reason": "missing_or_non_finite_value",
+      "record": {
+        "row": 7,
+        "col": 52,
+        "fuel": null,
+        "moisture": 0.11076,
+        "elevation": 0.35565,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 501,
+      "reason": "missing_or_non_finite_value",
+      "record": {
+        "row": 7,
+        "col": 53,
+        "fuel": 0.87271,
+        "moisture": NaN,
+        "elevation": 0.23578,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 502,
+      "reason": "missing_or_non_finite_value",
+      "record": {
+        "row": 7,
+        "col": 54,
+        "fuel": 0.70837,
+        "moisture": 0.23894,
+        "elevation": Infinity,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 4096,
+      "reason": "duplicate_coordinate",
+      "record": {
+        "row": 1,
+        "col": 36,
+        "fuel": 0.56308,
+        "moisture": 0.24395,
+        "elevation": 0.01786,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 4097,
+      "reason": "duplicate_coordinate",
+      "record": {
+        "row": 3,
+        "col": 13,
+        "fuel": 0.71548,
+        "moisture": 0.31869,
+        "elevation": -0.26345,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 4098,
+      "reason": "invalid_or_out_of_bounds_coord",
+      "record": {
+        "row": -1,
+        "col": 5,
+        "fuel": 0.7,
+        "moisture": 0.2,
+        "elevation": 0.1,
+        "firebreak": false
+      }
+    },
+    {
+      "index": 4099,
+      "reason": "invalid_or_out_of_bounds_coord",
+      "record": {
+        "row": 70,
+        "col": 12,
+        "fuel": 0.6,
+        "moisture": 0.3,
+        "elevation": 0.2,
+        "firebreak": false
+      }
+    }
+  ],
+  "warnings": [
+    "3 cells imputed with channel median; marked False in valid_mask.",
+    "2 duplicate coordinate records quarantined.",
+    "2 records clipped to physical domain bounds.",
+    "Dataset is not validated against real-world observed wildfire telemetry."
+  ]
+}

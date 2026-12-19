@@ -1,0 +1,135 @@
+{
+  "brief_text": "URGENT UPDATE: Wind speed 7.0 east wind, moisture 0.22. Prioritize protecting A_NORTH and add new asset A_CLINIC at (26, 46). Ground aerial fleet due to low visibility. Maximum 3 drops per tick.",
+  "fallback_notes": [],
+  "delta": {
+    "wind_speed": 7.0,
+    "wind_dir_deg": 90.0,
+    "moisture": 0.22,
+    "add_assets": [
+      {
+        "row": 26,
+        "col": 46
+      }
+    ],
+    "add_asset_ids": [
+      "A_CLINIC"
+    ],
+    "add_ignitions": [],
+    "objectives": {
+      "asset_protection_weight": 0.7,
+      "area_containment_weight": 0.2,
+      "resource_conservation_weight": 0.1,
+      "priority_assets": [
+        "A_CLINIC",
+        "A_NORTH"
+      ],
+      "restricted_kinds": [
+        "aerial"
+      ],
+      "max_active_drops_per_tick": 3,
+      "notes": "URGENT UPDATE: Wind speed 7.0 east wind, moisture 0.22. Prioritize protecting A_NORTH and add new asset A_CLINIC at (26, 46). Ground aerial fleet due to low visibility. Maximum 3 drops per tick."
+    },
+    "rationale": "Deterministic mission brief compilation from 194 chars.",
+    "source": "deterministic_parser"
+  },
+  "before_config": {
+    "wind_speed": 5.0,
+    "wind_dir_deg": 90.0,
+    "moisture": 0.25,
+    "asset_ids": [
+      "A_HUB",
+      "A_NORTH",
+      "A_SOUTH"
+    ],
+    "restricted_kinds": [],
+    "priority_assets": [],
+    "max_active_drops_per_tick": 5
+  },
+  "after_config": {
+    "wind_speed": 7.0,
+    "wind_dir_deg": 90.0,
+    "moisture": 0.22,
+    "asset_ids": [
+      "A_HUB",
+      "A_NORTH",
+      "A_SOUTH",
+      "A_CLINIC"
+    ],
+    "restricted_kinds": [
+      "aerial"
+    ],
+    "priority_assets": [
+      "A_CLINIC",
+      "A_NORTH"
+    ],
+    "max_active_drops_per_tick": 3
+  },
+  "before_outcome": {
+    "policy": "adaption_guided",
+    "seed": 7,
+    "burned_cells": 3010,
+    "burned_area_ha": 3010.0,
+    "asset_survival": 0.6667,
+    "assets_saved": 2,
+    "assets_total": 3,
+    "containment_tick": null,
+    "resource_drops": 8,
+    "firebreaks_built": 21,
+    "travel_distance": 335,
+    "breach_count": 0,
+    "runtime_ms": 452.75,
+    "mode": "offline_fallback"
+  },
+  "after_outcome": {
+    "policy": "adaption_guided",
+    "seed": 7,
+    "burned_cells": 3328,
+    "burned_area_ha": 3328.0,
+    "asset_survival": 0.25,
+    "assets_saved": 1,
+    "assets_total": 4,
+    "containment_tick": null,
+    "resource_drops": 1,
+    "firebreaks_built": 4,
+    "travel_distance": 182,
+    "breach_count": 0,
+    "runtime_ms": 440.66,
+    "mode": "offline_fallback"
+  },
+  "before_strategies": [
+    "head_fire",
+    "head_fire",
+    "head_fire",
+    "flank_containment",
+    "flank_containment",
+    "flank_containment",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "flank_containment"
+  ],
+  "after_strategies": [
+    "head_fire",
+    "head_fire",
+    "head_fire",
+    "head_fire",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "asset_protection",
+    "head_fire",
+    "asset_protection",
+    "asset_protection",
+    "head_fire",
+    "head_fire",
+    "head_fire"
+  ]
+}
