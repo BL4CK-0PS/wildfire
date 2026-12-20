@@ -35,15 +35,16 @@ def run(sc: Scenario, policy: str):
     }
 
 
-def benchmark(steps: int = 48, seed: int = 7, out: str = "artifacts"):
-    Path(out).mkdir(exist_ok=True, parents=True)
+def benchmark(steps: int = 48, seed: int = 7, out: str = "artifacts", *, write_artifacts: bool = True):
     rows = []
     for p in ["freeburn", "greedy", "risk_aware"]:
         z = run(Scenario(seed=seed, steps=steps), p)
         rows.append({k: v for k, v in z.items() if k != "state"})
-    (Path(out) / "benchmark.json").write_text(json.dumps(rows, indent=2) + "\n")
-    with open(Path(out) / "benchmark.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        w.writeheader()
-        w.writerows(rows)
+    if write_artifacts:
+        Path(out).mkdir(exist_ok=True, parents=True)
+        (Path(out) / "benchmark.json").write_text(json.dumps(rows, indent=2) + "\n")
+        with open(Path(out) / "benchmark.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
     return rows

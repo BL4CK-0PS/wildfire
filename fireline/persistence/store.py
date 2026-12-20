@@ -10,7 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-from datetime import datetime
+import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -49,6 +50,7 @@ class RunStore:
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute("PRAGMA foreign_keys=ON;")
+            conn.execute("PRAGMA busy_timeout=10000;")
             self._conn = conn
         return self._conn
 
@@ -104,6 +106,109 @@ class RunStore:
 
                 CREATE INDEX IF NOT EXISTS idx_run_metrics_run_tick
                     ON run_metrics (run_id, tick);
+
+                CREATE TABLE IF NOT EXISTS satellite_observations (
+                    observation_id TEXT PRIMARY KEY,
+                    source_dataset TEXT NOT NULL,
+                    satellite TEXT NOT NULL,
+                    instrument TEXT NOT NULL,
+                    latitude REAL NOT NULL,
+                    longitude REAL NOT NULL,
+                    acq_date TEXT NOT NULL,
+                    acq_time TEXT NOT NULL,
+                    acq_timestamp_utc TEXT NOT NULL,
+                    brightness REAL,
+                    bright_ti4 REAL,
+                    bright_ti5 REAL,
+                    scan REAL,
+                    track REAL,
+                    frp REAL,
+                    confidence TEXT,
+                    version TEXT,
+                    daynight TEXT,
+                    raw_attributes_json TEXT NOT NULL,
+                    ingested_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_sat_obs_acq_time
+                    ON satellite_observations (acq_timestamp_utc DESC);
+
+                CREATE INDEX IF NOT EXISTS idx_sat_obs_coords
+                    ON satellite_observations (latitude, longitude);
+
+                CREATE INDEX IF NOT EXISTS idx_sat_obs_satellite
+                    ON satellite_observations (satellite);
+
+                CREATE INDEX IF NOT EXISTS idx_sat_obs_source
+                    ON satellite_observations (source_dataset);
+
+                CREATE TABLE IF NOT EXISTS satellite_ingestions (
+                    ingestion_id TEXT PRIMARY KEY,
+                    started_at TEXT NOT NULL,
+                    finished_at TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    provider_reachable INTEGER,
+                    bbox_json TEXT,
+                    day_range INTEGER,
+                    sources_json TEXT NOT NULL,
+                    total_fetched INTEGER NOT NULL DEFAULT 0,
+                    total_valid INTEGER NOT NULL DEFAULT 0,
+                    total_inserted INTEGER NOT NULL DEFAULT 0,
+                    total_duplicates INTEGER NOT NULL DEFAULT 0,
+                    total_quarantined INTEGER NOT NULL DEFAULT 0,
+                    error TEXT
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_sat_ing_finished
+                    ON satellite_ingestions (finished_at DESC);
+
+                CREATE INDEX IF NOT EXISTS idx_sat_ing_status
+                    ON satellite_ingestions (status);
+
+                CREATE TABLE IF NOT EXISTS satellite_source_availability (
+                    source TEXT PRIMARY KEY,
+                    min_date TEXT NOT NULL,
+                    max_date TEXT NOT NULL,
+                    checked_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS run_frames (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_id TEXT NOT NULL,
+                    tick INTEGER NOT NULL,
+                    sim_minutes REAL NOT NULL,
+                    state_version INTEGER NOT NULL,
+                    summary_json TEXT NOT NULL,
+                    grids_zlib BLOB,
+                    created_at TEXT NOT NULL,
+                    UNIQUE (run_id, tick),
+                    FOREIGN KEY (run_id) REFERENCES runs (run_id) ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_run_frames_run_tick
+                    ON run_frames (run_id, tick ASC);
+
+                CREATE TABLE IF NOT EXISTS weather_records (
+                    record_id TEXT PRIMARY KEY,
+                    provider TEXT NOT NULL,
+                    latitude REAL NOT NULL,
+                    longitude REAL NOT NULL,
+                    record_kind TEXT NOT NULL,
+                    observed_at_utc TEXT NOT NULL,
+                    fetched_at_utc TEXT NOT NULL,
+                    temperature_c REAL,
+                    relative_humidity_pct REAL,
+                    precipitation_mm REAL,
+                    wind_speed_ms REAL,
+                    wind_direction_deg REAL,
+                    raw_json TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_weather_lookup
+                    ON weather_records (record_kind, observed_at_utc DESC);
+
+                CREATE INDEX IF NOT EXISTS idx_weather_coords
+                    ON weather_records (latitude, longitude);
                 """
             )
             conn.commit()
@@ -344,6 +449,612 @@ class RunStore:
                 (run_id,),
             ).fetchall()
             return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------
+    # Satellite Observation Persistence (Phase 1 NASA FIRMS)
+    # ------------------------------------------------------------------
+    def save_satellite_observations(self, observations: list[Any]) -> tuple[int, int]:
+        """Insert normalized satellite observations with deduplication.
+
+        Returns (inserted_count, duplicate_count) using unique observation_id.
+        """
+        if not observations:
+            return (0, 0)
+        inserted = 0
+        duplicates = 0
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                for obs in observations:
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO satellite_observations (
+                            observation_id, source_dataset, satellite, instrument,
+                            latitude, longitude, acq_date, acq_time, acq_timestamp_utc,
+                            brightness, bright_ti4, bright_ti5, scan, track,
+                            frp, confidence, version, daynight,
+                            raw_attributes_json, ingested_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            obs.observation_id,
+                            obs.source_dataset,
+                            obs.satellite,
+                            obs.instrument,
+                            float(obs.latitude),
+                            float(obs.longitude),
+                            obs.acq_date,
+                            obs.acq_time,
+                            obs.acq_timestamp_utc,
+                            obs.brightness,
+                            obs.bright_ti4,
+                            obs.bright_ti5,
+                            obs.scan,
+                            obs.track,
+                            obs.frp,
+                            obs.confidence,
+                            obs.version,
+                            obs.daynight,
+                            json.dumps(obs.raw_attributes, sort_keys=True),
+                            _dt_to_iso(obs.ingested_at) or "",
+                        ),
+                    )
+                    if cur.rowcount == 1:
+                        inserted += 1
+                    else:
+                        duplicates += 1
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+        return (inserted, duplicates)
+
+    def _sat_row_to_dict(self, row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "observation_id": row["observation_id"],
+            "source_dataset": row["source_dataset"],
+            "satellite": row["satellite"],
+            "instrument": row["instrument"],
+            "latitude": float(row["latitude"]),
+            "longitude": float(row["longitude"]),
+            "acq_date": row["acq_date"],
+            "acq_time": row["acq_time"],
+            "acq_timestamp_utc": row["acq_timestamp_utc"],
+            "brightness": float(row["brightness"]) if row["brightness"] is not None else None,
+            "bright_ti4": float(row["bright_ti4"]) if row["bright_ti4"] is not None else None,
+            "bright_ti5": float(row["bright_ti5"]) if row["bright_ti5"] is not None else None,
+            "scan": float(row["scan"]) if row["scan"] is not None else None,
+            "track": float(row["track"]) if row["track"] is not None else None,
+            "frp": float(row["frp"]) if row["frp"] is not None else None,
+            "confidence": row["confidence"],
+            "version": row["version"],
+            "daynight": row["daynight"],
+            "raw_attributes": json.loads(row["raw_attributes_json"]) if row["raw_attributes_json"] else {},
+            "ingested_at": row["ingested_at"],
+        }
+
+    def _build_sat_filter_clause(
+        self,
+        *,
+        west: float | None = None,
+        south: float | None = None,
+        east: float | None = None,
+        north: float | None = None,
+        since_utc: datetime | str | None = None,
+        satellite: str | None = None,
+    ) -> tuple[str, list[Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if west is not None:
+            clauses.append("longitude >= ?")
+            params.append(float(west))
+        if east is not None:
+            clauses.append("longitude <= ?")
+            params.append(float(east))
+        if south is not None:
+            clauses.append("latitude >= ?")
+            params.append(float(south))
+        if north is not None:
+            clauses.append("latitude <= ?")
+            params.append(float(north))
+        if since_utc is not None:
+            clauses.append("acq_timestamp_utc >= ?")
+            params.append(_dt_to_iso(since_utc))
+        if satellite is not None and satellite.strip():
+            clauses.append("UPPER(satellite) = ?")
+            params.append(satellite.strip().upper())
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        return where_sql, params
+
+    def query_satellite_observations(
+        self,
+        *,
+        west: float | None = None,
+        south: float | None = None,
+        east: float | None = None,
+        north: float | None = None,
+        since_utc: datetime | str | None = None,
+        satellite: str | None = None,
+        limit: int = 500,
+    ) -> list[dict[str, Any]]:
+        """Query persisted satellite observations filtered by bbox, time, and satellite."""
+        safe_limit = max(1, min(int(limit), 2000))
+        where_sql, params = self._build_sat_filter_clause(
+            west=west,
+            south=south,
+            east=east,
+            north=north,
+            since_utc=since_utc,
+            satellite=satellite,
+        )
+        params.append(safe_limit)
+        with self._lock:
+            conn = self._get_conn()
+            rows = conn.execute(
+                f"""
+                SELECT *
+                FROM satellite_observations
+                {where_sql}
+                ORDER BY acq_timestamp_utc DESC, observation_id ASC
+                LIMIT ?
+                """,
+                tuple(params),
+            ).fetchall()
+            return [self._sat_row_to_dict(r) for r in rows]
+
+    def count_satellite_observations(
+        self,
+        *,
+        west: float | None = None,
+        south: float | None = None,
+        east: float | None = None,
+        north: float | None = None,
+        since_utc: datetime | str | None = None,
+        satellite: str | None = None,
+    ) -> int:
+        """Count persisted satellite observations matching optional filters."""
+        where_sql, params = self._build_sat_filter_clause(
+            west=west,
+            south=south,
+            east=east,
+            north=north,
+            since_utc=since_utc,
+            satellite=satellite,
+        )
+        with self._lock:
+            conn = self._get_conn()
+            row = conn.execute(
+                f"SELECT COUNT(*) AS cnt FROM satellite_observations {where_sql}",
+                tuple(params),
+            ).fetchone()
+            return int(row["cnt"]) if row is not None else 0
+
+    def get_latest_satellite_observation_timestamp(self) -> str | None:
+        """Return the latest UTC acquisition timestamp across persisted observations."""
+        with self._lock:
+            conn = self._get_conn()
+            row = conn.execute(
+                "SELECT MAX(acq_timestamp_utc) AS latest_ts FROM satellite_observations"
+            ).fetchone()
+            if row is None or row["latest_ts"] is None:
+                return None
+            return str(row["latest_ts"])
+
+    def save_satellite_ingestion(
+        self,
+        *,
+        ingestion_id: str,
+        started_at: datetime | str,
+        finished_at: datetime | str,
+        status: str,
+        provider_reachable: bool | None,
+        bbox: dict[str, float] | None,
+        day_range: int | None,
+        sources: list[dict[str, Any]],
+        total_fetched: int = 0,
+        total_valid: int = 0,
+        total_inserted: int = 0,
+        total_duplicates: int = 0,
+        total_quarantined: int = 0,
+        error: str | None = None,
+    ) -> None:
+        """Record a satellite ingestion attempt for observability and freshness tracking."""
+        reachable_int = None if provider_reachable is None else (1 if provider_reachable else 0)
+        with self._lock:
+            conn = self._get_conn()
+            conn.execute(
+                """
+                INSERT INTO satellite_ingestions (
+                    ingestion_id, started_at, finished_at, status,
+                    provider_reachable, bbox_json, day_range, sources_json,
+                    total_fetched, total_valid, total_inserted,
+                    total_duplicates, total_quarantined, error
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    ingestion_id,
+                    _dt_to_iso(started_at),
+                    _dt_to_iso(finished_at),
+                    status,
+                    reachable_int,
+                    json.dumps(bbox, sort_keys=True) if bbox is not None else None,
+                    int(day_range) if day_range is not None else None,
+                    json.dumps(sources),
+                    int(total_fetched),
+                    int(total_valid),
+                    int(total_inserted),
+                    int(total_duplicates),
+                    int(total_quarantined),
+                    error,
+                ),
+            )
+            conn.commit()
+
+    def _sat_ing_row_to_dict(self, row: sqlite3.Row) -> dict[str, Any]:
+        reachable = None if row["provider_reachable"] is None else bool(row["provider_reachable"])
+        return {
+            "ingestion_id": row["ingestion_id"],
+            "started_at": row["started_at"],
+            "finished_at": row["finished_at"],
+            "status": row["status"],
+            "provider_reachable": reachable,
+            "bbox": json.loads(row["bbox_json"]) if row["bbox_json"] else None,
+            "day_range": int(row["day_range"]) if row["day_range"] is not None else None,
+            "sources": json.loads(row["sources_json"]) if row["sources_json"] else [],
+            "total_fetched": int(row["total_fetched"]),
+            "total_valid": int(row["total_valid"]),
+            "total_inserted": int(row["total_inserted"]),
+            "total_duplicates": int(row["total_duplicates"]),
+            "total_quarantined": int(row["total_quarantined"]),
+            "error": row["error"],
+        }
+
+    def get_latest_satellite_ingestion(
+        self,
+        *,
+        successful_only: bool = False,
+    ) -> dict[str, Any] | None:
+        """Return the most recent ingestion audit record (optionally successful only)."""
+        with self._lock:
+            conn = self._get_conn()
+            if successful_only:
+                row = conn.execute(
+                    """
+                    SELECT * FROM satellite_ingestions
+                    WHERE status IN ('ok', 'empty', 'partial')
+                    ORDER BY finished_at DESC
+                    LIMIT 1
+                    """
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    """
+                    SELECT * FROM satellite_ingestions
+                    ORDER BY finished_at DESC
+                    LIMIT 1
+                    """
+                ).fetchone()
+            return self._sat_ing_row_to_dict(row) if row is not None else None
+
+    def list_satellite_ingestions(
+        self,
+        *,
+        limit: int = 20,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return recent ingestion audit records, newest first."""
+        safe_limit = max(1, min(int(limit), 200))
+        with self._lock:
+            conn = self._get_conn()
+            if status:
+                rows = conn.execute(
+                    "SELECT * FROM satellite_ingestions WHERE status = ? ORDER BY finished_at DESC LIMIT ?",
+                    (status, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM satellite_ingestions ORDER BY finished_at DESC LIMIT ?",
+                    (safe_limit,),
+                ).fetchall()
+            return [self._sat_ing_row_to_dict(r) for r in rows]
+
+    def count_satellite_ingestions(self, *, status: str | None = None) -> int:
+        with self._lock:
+            conn = self._get_conn()
+            if status:
+                row = conn.execute("SELECT COUNT(*) AS c FROM satellite_ingestions WHERE status = ?", (status,)).fetchone()
+            else:
+                row = conn.execute("SELECT COUNT(*) AS c FROM satellite_ingestions").fetchone()
+            return int(row["c"]) if row else 0
+
+    def save_satellite_source_availability(self, availability: dict[str, dict[str, str]], checked_at: str) -> None:
+        """Upsert FIRMS per-dataset date coverage (from the data_availability API)."""
+        if not availability:
+            return
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                for source, rng in availability.items():
+                    conn.execute(
+                        """
+                        INSERT INTO satellite_source_availability (source, min_date, max_date, checked_at)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(source) DO UPDATE SET
+                            min_date = excluded.min_date,
+                            max_date = excluded.max_date,
+                            checked_at = excluded.checked_at
+                        """,
+                        (source, rng["min_date"], rng["max_date"], checked_at),
+                    )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+
+    def get_satellite_source_availability(self) -> dict[str, dict[str, str]]:
+        with self._lock:
+            conn = self._get_conn()
+            rows = conn.execute("SELECT * FROM satellite_source_availability").fetchall()
+            return {
+                r["source"]: {"min_date": r["min_date"], "max_date": r["max_date"], "checked_at": r["checked_at"]}
+                for r in rows
+            }
+
+    def get_latest_satellite_observation_timestamp_in_bbox(
+        self, *, west: float, south: float, east: float, north: float
+    ) -> str | None:
+        where_sql, params = self._build_sat_filter_clause(west=west, south=south, east=east, north=north)
+        with self._lock:
+            conn = self._get_conn()
+            row = conn.execute(
+                f"SELECT MAX(acq_timestamp_utc) AS latest_ts FROM satellite_observations {where_sql}",
+                tuple(params),
+            ).fetchone()
+            return str(row["latest_ts"]) if row is not None and row["latest_ts"] is not None else None
+
+    # ------------------------------------------------------------------
+    # Simulation Frame History & Restart Reconciliation
+    # ------------------------------------------------------------------
+    def reconcile_interrupted_runs(self) -> int:
+        """Mark leftover active runs from a previous process as failed on startup."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            conn = self._get_conn()
+            cur = conn.execute(
+                """
+                UPDATE runs
+                SET status = 'failed',
+                    finished_at = COALESCE(finished_at, ?),
+                    error = COALESCE(error, 'Interrupted by backend restart before completion.')
+                WHERE status IN ('queued', 'running', 'paused')
+                """,
+                (now_iso,),
+            )
+            conn.commit()
+            return int(cur.rowcount)
+
+    def save_run_frame(
+        self,
+        run_id: str,
+        *,
+        tick: int,
+        sim_minutes: float,
+        state_version: int,
+        frame: dict[str, Any],
+    ) -> None:
+        """Persist a compact frame snapshot (grids zlib-compressed for fast storage)."""
+        summary = {k: v for k, v in frame.items() if k != "layers"}
+        layers = frame.get("layers")
+        grids_blob = (
+            zlib.compress(json.dumps(layers, separators=(",", ":")).encode("utf-8"), level=4)
+            if layers is not None
+            else None
+        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO run_frames (
+                        run_id, tick, sim_minutes, state_version,
+                        summary_json, grids_zlib, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id,
+                        int(tick),
+                        float(sim_minutes),
+                        int(state_version),
+                        json.dumps(summary, separators=(",", ":")),
+                        grids_blob,
+                        now_iso,
+                    ),
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+
+    def _frame_row_to_dict(self, row: sqlite3.Row, *, include_grids: bool = True) -> dict[str, Any]:
+        payload = json.loads(row["summary_json"])
+        if include_grids and row["grids_zlib"] is not None:
+            payload["layers"] = json.loads(zlib.decompress(row["grids_zlib"]).decode("utf-8"))
+        return payload
+
+    def get_run_frames(
+        self,
+        run_id: str,
+        *,
+        from_tick: int = 0,
+        limit: int = 100,
+        include_grids: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Return ordered persisted frames for a run starting at `from_tick`."""
+        safe_limit = max(1, min(int(limit), 500))
+        safe_from = max(0, int(from_tick))
+        with self._lock:
+            conn = self._get_conn()
+            rows = conn.execute(
+                """
+                SELECT summary_json, grids_zlib
+                FROM run_frames
+                WHERE run_id = ? AND tick >= ?
+                ORDER BY tick ASC
+                LIMIT ?
+                """,
+                (run_id, safe_from, safe_limit),
+            ).fetchall()
+            return [self._frame_row_to_dict(r, include_grids=include_grids) for r in rows]
+
+    def get_latest_run_frame(
+        self,
+        run_id: str,
+        *,
+        include_grids: bool = True,
+    ) -> dict[str, Any] | None:
+        """Return the latest persisted frame snapshot for a run, or None."""
+        with self._lock:
+            conn = self._get_conn()
+            row = conn.execute(
+                """
+                SELECT summary_json, grids_zlib
+                FROM run_frames
+                WHERE run_id = ?
+                ORDER BY tick DESC
+                LIMIT 1
+                """,
+                (run_id,),
+            ).fetchone()
+            return self._frame_row_to_dict(row, include_grids=include_grids) if row is not None else None
+
+    def count_run_frames(self, run_id: str) -> int:
+        with self._lock:
+            conn = self._get_conn()
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM run_frames WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+            return int(row["cnt"]) if row is not None else 0
+
+    def reset_run_record(self, run_id: str) -> bool:
+        """Clear saved frames/metrics and reset a run back to tick 0 ('created')."""
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                conn.execute("DELETE FROM run_metrics WHERE run_id = ?", (run_id,))
+                conn.execute("DELETE FROM run_frames WHERE run_id = ?", (run_id,))
+                cur = conn.execute(
+                    """
+                    UPDATE runs
+                    SET status = 'created',
+                        current_tick = 0,
+                        progress = 0.0,
+                        started_at = NULL,
+                        finished_at = NULL,
+                        result_json = NULL,
+                        error = NULL
+                    WHERE run_id = ?
+                    """,
+                    (run_id,),
+                )
+                conn.commit()
+                return cur.rowcount > 0
+            except Exception:
+                conn.rollback()
+                raise
+
+    # ------------------------------------------------------------------
+    # Weather Observation & Forecast Persistence
+    # ------------------------------------------------------------------
+    def save_weather_records(self, records: list[dict[str, Any]]) -> int:
+        if not records:
+            return 0
+        saved = 0
+        with self._lock:
+            conn = self._get_conn()
+            try:
+                for rec in records:
+                    cur = conn.execute(
+                        """
+                        INSERT OR REPLACE INTO weather_records (
+                            record_id, provider, latitude, longitude, record_kind,
+                            observed_at_utc, fetched_at_utc,
+                            temperature_c, relative_humidity_pct, precipitation_mm,
+                            wind_speed_ms, wind_direction_deg, raw_json
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            rec["record_id"],
+                            rec["provider"],
+                            float(rec["latitude"]),
+                            float(rec["longitude"]),
+                            rec["record_kind"],
+                            rec["observed_at_utc"],
+                            rec["fetched_at_utc"],
+                            rec.get("temperature_c"),
+                            rec.get("relative_humidity_pct"),
+                            rec.get("precipitation_mm"),
+                            rec.get("wind_speed_ms"),
+                            rec.get("wind_direction_deg"),
+                            json.dumps(rec.get("raw", {}), sort_keys=True),
+                        ),
+                    )
+                    if cur.rowcount >= 1:
+                        saved += 1
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+        return saved
+
+    def get_weather_records(
+        self,
+        *,
+        record_kind: str | None = None,
+        limit: int = 24,
+    ) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 168))
+        order_dir = "DESC" if record_kind == "observed" else "ASC"
+        with self._lock:
+            conn = self._get_conn()
+            if record_kind is not None:
+                rows = conn.execute(
+                    f"""
+                    SELECT * FROM weather_records
+                    WHERE record_kind = ?
+                    ORDER BY observed_at_utc {order_dir}
+                    LIMIT ?
+                    """,
+                    (record_kind, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM weather_records
+                    ORDER BY observed_at_utc DESC
+                    LIMIT ?
+                    """,
+                    (safe_limit,),
+                ).fetchall()
+            return [
+                {
+                    "record_id": r["record_id"],
+                    "provider": r["provider"],
+                    "latitude": float(r["latitude"]),
+                    "longitude": float(r["longitude"]),
+                    "record_kind": r["record_kind"],
+                    "observed_at_utc": r["observed_at_utc"],
+                    "fetched_at_utc": r["fetched_at_utc"],
+                    "temperature_c": float(r["temperature_c"]) if r["temperature_c"] is not None else None,
+                    "relative_humidity_pct": float(r["relative_humidity_pct"]) if r["relative_humidity_pct"] is not None else None,
+                    "precipitation_mm": float(r["precipitation_mm"]) if r["precipitation_mm"] is not None else None,
+                    "wind_speed_ms": float(r["wind_speed_ms"]) if r["wind_speed_ms"] is not None else None,
+                    "wind_direction_deg": float(r["wind_direction_deg"]) if r["wind_direction_deg"] is not None else None,
+                    "raw": json.loads(r["raw_json"]) if r["raw_json"] else {},
+                }
+                for r in rows
+            ]
 
     def close(self) -> None:
         """Close the underlying SQLite connection."""

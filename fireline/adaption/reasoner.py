@@ -67,7 +67,9 @@ class DeterministicTacticalPolicy:
             default=0.0,
         )
 
-        # Dynamic strategy switching based on fire phase, threat, wind, and fleet reserves
+        # Dynamic strategy switching based on fire phase, threat, explicit priorities, wind, and fleet reserves
+        prio_weight = ctx.objectives.asset_protection_weight
+        has_priority_assets = bool(priority_ids)
         if ctx.fleet_remaining_ratio < 0.30:
             strategy = StrategyMode.RESOURCE_CONSERVATION
             weights = ObjectiveWeights(
@@ -78,7 +80,11 @@ class DeterministicTacticalPolicy:
                 f"Fleet capacity low ({ctx.fleet_remaining_ratio:.0%}); conserving drops "
                 f"for high-priority assets and proactive refills."
             )
-        elif max_threat >= 0.42 or prio_threat >= 0.30:
+        elif (
+            max_threat >= 0.30
+            or prio_threat >= 0.15
+            or (has_priority_assets and prio_weight >= 0.60 and prio_threat >= 0.10)
+        ):
             strategy = StrategyMode.ASSET_PROTECTION
             weights = ObjectiveWeights(
                 asset_protection=0.65, area_containment=0.25, resource_conservation=0.10
@@ -88,7 +94,7 @@ class DeterministicTacticalPolicy:
                 f"Asset threat elevated (max={max_threat:.2f}, priority={prio_threat:.2f}); "
                 f"shifting units to defend assets {prio_asset_ids}."
             )
-        elif ctx.wind_speed >= 6.0 or ctx.active_cells < 35:
+        elif ctx.wind_speed >= 6.0 or ctx.active_cells < 20:
             strategy = StrategyMode.HEAD_FIRE
             weights = ObjectiveWeights(
                 asset_protection=0.25, area_containment=0.65, resource_conservation=0.10
