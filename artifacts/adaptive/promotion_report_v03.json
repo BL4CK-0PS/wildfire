@@ -1,0 +1,59 @@
+{
+  "promoted": true,
+  "decision": "PROMOTED",
+  "candidate_model_id": "adaptive_v03_teacher_guided_best",
+  "champion_name": "risk_aware",
+  "checks": [
+    {
+      "name": "min_eval_scenarios",
+      "passed": true,
+      "value": 100,
+      "threshold": ">= 50",
+      "detail": "Evaluated on 100 held-out scenarios."
+    },
+    {
+      "name": "asset_survival_vs_champion",
+      "passed": true,
+      "value": 0.0066,
+      "threshold": ">= -0.0",
+      "detail": "0.9633 vs 0.9567."
+    },
+    {
+      "name": "invalid_action_rate",
+      "passed": true,
+      "value": 0.0,
+      "threshold": "<= 0.02",
+      "detail": "Rejection rate=0.0000."
+    },
+    {
+      "name": "safety_violation_rate",
+      "passed": true,
+      "value": 0.04,
+      "threshold": "<= 0.05",
+      "detail": "Hard violation rate=0.0400."
+    },
+    {
+      "name": "utility_improvement",
+      "passed": true,
+      "value": 1.73,
+      "threshold": ">= 0.0",
+      "detail": "-259.04 vs -260.78."
+    },
+    {
+      "name": "burned_area_vs_champion",
+      "passed": true,
+      "value": -0.88,
+      "threshold": "<= 0.0",
+      "detail": "297.39 ha vs 298.27 ha."
+    },
+    {
+      "name": "worst_family_regression",
+      "passed": true,
+      "value": -36.04,
+      "threshold": ">= -50.0",
+      "detail": "Worst family fire_containment_failure: -36.04."
+    }
+  ],
+  "regressions": [],
+  "rationale": "Passed all promotion checks."
+}

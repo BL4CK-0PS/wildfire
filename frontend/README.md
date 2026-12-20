@@ -1,68 +1,45 @@
-﻿# THE FIRELINE Frontend (Harsath)
+# THE FIRELINE — React Operations Dashboard
 
-Offline-capable wildfire operations dashboard for the OOTY HACKS 2026 project.
+Converted from static HTML/CSS/JS to **React 19 + TypeScript + Bun** while preserving offline capability, local assets, zero CDN dependencies, and the dark tactical wildfire operations design.
 
-## What this frontend provides
-- Professional dashboard layout (scenario/config, map, metrics, results, Adaption history).
-- 64x64 wildfire grid rendered on HTML Canvas (100 m/cell).
-- Layer toggles: terrain, fuel, active fire/intensity, burned, firebreaks, risk heat (UI heuristic), assets, units, routes/targets, suppression, gridlines.
-- Simulation controls: load scenario, start, pause, resume, reset.
-- Timeline scrubber + playback for local demo frames.
-- Cell inspection panel (terrain/fuel/moisture/intensity/suppression/burn state/asset/unit).
-- Baseline vs optimized results panel (live API benchmark or saved artifact).
-- Adaption directive/history panel (artifact/demo format; clearly labeled when not live).
+## Features
+- **Live FastAPI Integration:** Automatically detects `/api/health` and `/api/runs`.
+  - Full background runs (`POST /api/runs`) with live 64×64 grid polling (`/api/runs/{id}/state?include_grids=true`).
+  - Real `Pause`, `Resume`, and `Reset` (`/cancel`) controls against the backend `SimulationKernel`.
+  - Live **Mission Brief Adaptation** panel calling `POST /api/mission/compile`.
+  - Live benchmark table calling `POST /api/benchmark` with toggle to saved artifact (`/data/benchmark_artifact.json`).
+- **Offline Demo Fallback:** When FastAPI is offline, seamlessly plays labeled local demo frames (`/data/demo_playback.json`) with zero network calls.
+- **64×64 Interactive Canvas:** 11 layer toggles (terrain, fuel, active fire/intensity, burned/extinguished, firebreaks, local UI risk heat, assets, units, routes, suppression, 400 m gridlines), hover readout, click & arrow-key cell inspection.
 
-## Important integration note (current backend state)
-The current backend (`fireline/api.py`) exposes only:
-- `GET /api/health`
-- `POST /api/run` (final metrics only)
-- `POST /api/benchmark` (final metrics for freeburn/greedy/risk_aware)
+## Run
 
-It does **not** currently expose per-tick state snapshots, run control, or Adaption trace endpoints.
-Because of that, the map/timeline uses **clearly labeled local demo playback data** in `frontend/data/demo_playback.json`.
-Live API is used for real benchmark/run metrics when available.
+### Development (with HMR + `/api/*` proxy to FastAPI)
+```bash
+cd frontend
+bun install
+bun run dev
+```
+Open `http://127.0.0.1:5173`. Set `API_BASE_URL` (default `http://127.0.0.1:8000`) if the FastAPI server runs elsewhere.
 
-No backend files were modified by the frontend.
+### Typecheck & Production Build
+```bash
+cd frontend
+bun run typecheck
+bun run build
+```
+Outputs a self-contained offline bundle (including `assets/` and `data/`) in `frontend/dist/`.
 
-## Run (frontend only, static)
-Use the local server below. Opening `frontend/index.html` directly with `file://` will not work because the dashboard loads its local JSON data with `fetch()`.
-
-### PowerShell static server (required, supports API proxy)
-From the repo root:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\frontend\serve.ps1 -Port 8080 -ApiBase http://127.0.0.1:8000
+### Start Backend (optional, for live simulation/benchmark/mission compile)
+From repo root:
+```bash
+./venv/bin/python -m uvicorn fireline.api:app --port 8000
 ```
 
-Then open:
-- http://127.0.0.1:8080
-
-The server also proxies `/api/*` to `http://127.0.0.1:8000` to avoid browser CORS issues.
-
-## Run with live backend metrics (optional)
-In a separate terminal, start the existing FastAPI backend (from repo root):
-
-```powershell
-python -m uvicorn fireline.api:app --reload --port 8000
-```
-
-Then refresh the frontend page. The dashboard will detect `/api/health` and enable:
-- **Run Benchmark (API)** (real engine comparison)
-- **Start** also triggers a real `/api/run` final-metrics request (summary shown in status/metrics)
-
-## Files
-- `frontend/index.html` – dashboard structure
-- `frontend/styles.css` – styling (local fonts, no CDN)
-- `frontend/app.js` – rendering, controls, API integration, timeline/inspection
-- `frontend/serve.ps1` – local static server + `/api` proxy
-- `frontend/data/scenarios.json` – scenario presets
-- `frontend/data/demo_playback.json` – labeled local demo playback frames (UI integration placeholder)
-- `frontend/data/benchmark_artifact.json` – copied real benchmark artifact for offline comparison display
-- `frontend/data/adaption_trace_artifact.json` – copied project adaption trace artifact
-- `frontend/data/adaption_history_demo.json` – labeled demo history format
-- `frontend/assets/` – local SVG assets
-
-## Notes
-- No external CDN dependencies.
-- No simulation physics are implemented in the frontend.
-- UI clearly labels demo playback vs live API results.
+## Structure
+- `src/App.tsx` — dashboard state, API polling, demo fallback, mission adaptation
+- `src/components/` — `TopBar`, `ControlSidebar`, `MetricsStrip`, `GridCanvas`, `InspectPanel`, `TimelineBar`, `ResultsPanel`, `AdaptionPanel`, `SystemNotesPanel`
+- `src/lib/api.ts` — typed FastAPI client
+- `src/lib/normalizers.ts` — grid flatteners (2D live grids + flat/PowerShell demo frames), local risk overlay, benchmark/history normalizers
+- `src/types/fireline.ts` — TypeScript contracts
+- `src/index.ts` — Bun server + `/api/*` reverse proxy + `/assets/*` & `/data/*` static serving
+- `public/assets/` & `public/data/` — offline SVG assets, scenarios, demo frames, and saved artifacts

@@ -1,0 +1,205 @@
+{
+  "n_train": 60,
+  "train_base_seed": 320000,
+  "n_val": 30,
+  "val_base_seed": 340000,
+  "total_updates": 15,
+  "results": [
+    {
+      "model_id": "ablate_scratch_global",
+      "training_mode": "scratch",
+      "advantage_norm_mode": "global",
+      "teacher_aux_coef": 0.0,
+      "episodes_total": 150,
+      "duration_s": 41.15,
+      "best_val_update": 10,
+      "best_val_reward": -30.5029,
+      "best_val_burned_ha": 199.5,
+      "best_val_survival": 1.0,
+      "final_val_reward": -30.8803,
+      "final_entropy": 5.52656,
+      "final_approx_kl": 0.0,
+      "final_clip_fraction": 0.0,
+      "final_explained_variance": 0.0401,
+      "final_grad_actor": 1.6252,
+      "final_grad_critic": 0.1211,
+      "final_return_mean": -31.0347,
+      "final_return_std": 22.8185,
+      "invalid_actions": 0,
+      "fallbacks": 0,
+      "val_history": [
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -30.8972,
+          "mean_val_burned_ha": 198.03,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 5
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -30.5029,
+          "mean_val_burned_ha": 199.5,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 10
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -30.8803,
+          "mean_val_burned_ha": 201.8,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 15
+        }
+      ]
+    },
+    {
+      "model_id": "ablate_scratch_family",
+      "training_mode": "scratch",
+      "advantage_norm_mode": "family_scaled",
+      "teacher_aux_coef": 0.0,
+      "episodes_total": 150,
+      "duration_s": 43.07,
+      "best_val_update": 5,
+      "best_val_reward": -30.6208,
+      "best_val_burned_ha": 196.53,
+      "best_val_survival": 0.9889,
+      "final_val_reward": -31.6423,
+      "final_entropy": 5.53713,
+      "final_approx_kl": 0.0,
+      "final_clip_fraction": 0.0,
+      "final_explained_variance": 0.04,
+      "final_grad_actor": 1.6689,
+      "final_grad_critic": 0.1212,
+      "final_return_mean": -31.047,
+      "final_return_std": 22.8189,
+      "invalid_actions": 0,
+      "fallbacks": 0,
+      "val_history": [
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -30.6208,
+          "mean_val_burned_ha": 196.53,
+          "mean_val_asset_survival": 0.9889,
+          "total_val_invalid_actions": 0,
+          "update": 5
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.1813,
+          "mean_val_burned_ha": 203.83,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 10
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.6423,
+          "mean_val_burned_ha": 203.33,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 15
+        }
+      ]
+    },
+    {
+      "model_id": "ablate_bc_init_family",
+      "training_mode": "bc_init",
+      "advantage_norm_mode": "family_scaled",
+      "teacher_aux_coef": 0.0,
+      "episodes_total": 150,
+      "duration_s": 44.32,
+      "best_val_update": 5,
+      "best_val_reward": -31.3015,
+      "best_val_burned_ha": 199.37,
+      "best_val_survival": 1.0,
+      "final_val_reward": -31.9232,
+      "final_entropy": 1.62597,
+      "final_approx_kl": 2e-05,
+      "final_clip_fraction": 0.0,
+      "final_explained_variance": 0.0135,
+      "final_grad_actor": 1.9134,
+      "final_grad_critic": 0.0642,
+      "final_return_mean": -28.2092,
+      "final_return_std": 22.7989,
+      "invalid_actions": 0,
+      "fallbacks": 0,
+      "val_history": [
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.3015,
+          "mean_val_burned_ha": 199.37,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 5
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.8245,
+          "mean_val_burned_ha": 202.9,
+          "mean_val_asset_survival": 0.9889,
+          "total_val_invalid_actions": 0,
+          "update": 10
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.9232,
+          "mean_val_burned_ha": 203.33,
+          "mean_val_asset_survival": 0.9889,
+          "total_val_invalid_actions": 0,
+          "update": 15
+        }
+      ]
+    },
+    {
+      "model_id": "ablate_teacher_aux_family",
+      "training_mode": "bc_init_teacher_aux",
+      "advantage_norm_mode": "family_scaled",
+      "teacher_aux_coef": 0.2,
+      "episodes_total": 150,
+      "duration_s": 40.27,
+      "best_val_update": 5,
+      "best_val_reward": -31.3015,
+      "best_val_burned_ha": 199.37,
+      "best_val_survival": 1.0,
+      "final_val_reward": -31.3211,
+      "final_entropy": 1.63003,
+      "final_approx_kl": 3e-05,
+      "final_clip_fraction": 0.0,
+      "final_explained_variance": 0.0134,
+      "final_grad_actor": 1.6749,
+      "final_grad_critic": 0.0643,
+      "final_return_mean": -28.172,
+      "final_return_std": 22.756,
+      "invalid_actions": 0,
+      "fallbacks": 0,
+      "val_history": [
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.3015,
+          "mean_val_burned_ha": 199.37,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 5
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.8198,
+          "mean_val_burned_ha": 202.87,
+          "mean_val_asset_survival": 0.9889,
+          "total_val_invalid_actions": 0,
+          "update": 10
+        },
+        {
+          "n_val_scenarios": 30,
+          "mean_val_reward": -31.3211,
+          "mean_val_burned_ha": 199.4,
+          "mean_val_asset_survival": 1.0,
+          "total_val_invalid_actions": 0,
+          "update": 15
+        }
+      ]
+    }
+  ]
+}

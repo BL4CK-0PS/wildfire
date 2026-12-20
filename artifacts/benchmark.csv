@@ -1,4 +1,4 @@
 policy,seed,tick,state_version,burned_cells,burned_area_ha,active_cells,extinguished_cells,firebreak_cells,breach_count,spot_ignitions,asset_survival,containment_ratio,resource_drops,firebreaks_built,config_hash
-freeburn,7,48,48,722,722.0,207,0,0,0,0,1.0,0.7771797631862217,0,0,7ae368fe419f89e6
-greedy,7,48,48,665,665.0,177,8,0,0,1,1.0,0.7917647058823529,14,0,7ae368fe419f89e6
-risk_aware,7,48,48,627,627.0,174,8,1,1,1,1.0,0.7849196538936959,15,2,7ae368fe419f89e6
+freeburn,7,2,2,2,2.0,4,0,0,0,0,1.0,0.33333333333333337,0,0,212df36f6eb98584
+greedy,7,2,2,2,2.0,4,0,0,0,0,1.0,0.33333333333333337,0,0,212df36f6eb98584
+risk_aware,7,2,2,2,2.0,4,0,0,0,0,1.0,0.33333333333333337,0,0,212df36f6eb98584

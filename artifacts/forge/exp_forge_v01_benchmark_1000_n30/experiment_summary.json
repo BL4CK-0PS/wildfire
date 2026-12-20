@@ -1,0 +1,1037 @@
+{
+  "audit_summary": {
+    "dataset_sha256": "5d9f5803e482d360a618485cb2f28c3559003b07cc5473f970477d5e00c218f3",
+    "quarantined_records": 0,
+    "total_records": 1546,
+    "valid_records": 1546
+  },
+  "collector_stats": {
+    "difficulties": {
+      "easy": 746,
+      "medium": 800
+    },
+    "duplicates_skipped": 0,
+    "families": {
+      "baseline_wildfire": 120,
+      "conflicting_tactical_objectives": 104,
+      "critical_infrastructure_protection": 86,
+      "dry_fuel_wildfire": 120,
+      "fire_containment_failure": 120,
+      "firebreak_defense": 106,
+      "high_uncertainty": 120,
+      "limited_resource": 120,
+      "multiple_simultaneous_fronts": 120,
+      "residential_asset_protection": 100,
+      "resource_exhaustion": 74,
+      "spotting_and_secondary_ignition": 120,
+      "steep_terrain_wildfire": 82,
+      "wind_driven_wildfire": 76,
+      "wind_shift": 78
+    },
+    "hard_constraint_violations": 0,
+    "invalid_dropped_to_quarantine": 0,
+    "levels": {
+      "decision": 1426,
+      "episode": 120
+    },
+    "negative_or_rejected_experiences": 0,
+    "policies": {
+      "adaption_guided": 420,
+      "freeburn": 420,
+      "greedy": 353,
+      "risk_aware": 353
+    },
+    "supervised_targets": 1036,
+    "total_valid": 1546
+  },
+  "datasets": {
+    "evaluation_test": {
+      "count": 20,
+      "sha256": "da58839eb3e174a7967c2ca8e07c87c118a92d6df34a0631f3f2a015e81f7109"
+    },
+    "evaluation_train": {
+      "count": 84,
+      "sha256": "3d7358890e65026da1fd2dbed07893214b4d6739cf07fbd59a37b13e000cdf26"
+    },
+    "evaluation_val": {
+      "count": 16,
+      "sha256": "328ea26948cc076b24261fe55121c95a34f662423e0cdba0276374e0b15603bb"
+    },
+    "observation_action_test": {
+      "count": 230,
+      "sha256": "c4f08637e94064e6cecd0eef972c1391a27bc77bd1d26a162a2331eac60ca282"
+    },
+    "observation_action_train": {
+      "count": 992,
+      "sha256": "e4d16c66db45f81ecf12b23cc791f48835683e635876ba7785d16f6cefec8dca"
+    },
+    "observation_action_val": {
+      "count": 204,
+      "sha256": "492daf6be5cd8b104e81b6b612424f988d489bb9d950c064bb094bd936800441"
+    },
+    "preference_test": {
+      "count": 64,
+      "sha256": "4c125f4df4e7106697c010aafa904a3abeb300235101c0f06f6b36494684be86"
+    },
+    "preference_train": {
+      "count": 239,
+      "sha256": "be36acb32e380de3d3317f0c67575f55783daf552a22f7e8570e491f39ed10d5"
+    },
+    "preference_val": {
+      "count": 53,
+      "sha256": "75f89d44dd32277a4696ef7c6f6f2ac111a2e5b32dadff11d97657562c2895b8"
+    },
+    "supervised_instruction_test": {
+      "count": 160,
+      "sha256": "9cc276562b114cbaecdb6c35c0e744cba1ef87e729ef08309b8270dca2e0654a"
+    },
+    "supervised_instruction_train": {
+      "count": 728,
+      "sha256": "fc0c2cee9311a6abdcc32681c5f8f86c93abecd5671fd951c4efb8837a2c4056"
+    },
+    "supervised_instruction_val": {
+      "count": 148,
+      "sha256": "a1562d223580c1cf32fa5db8ba9430fa8935453bfb4f2a32298b60bbf170589a"
+    }
+  },
+  "experiment_id": "exp_forge_v01_benchmark_1000_n30",
+  "manifest": {
+    "artifact_kind": "forge_experiment",
+    "created_at_utc": "2026-12-19T19:02:33.371204+00:00",
+    "dataset_schema_version": "0.1.0",
+    "extra": {},
+    "hosted_ai_dependency": false,
+    "record_count": 1546,
+    "schema_version": "0.1.0",
+    "secrets_present": false,
+    "sha256": "2e5123153392936e4830e943909d6c611eb501c4dacf42359124ea19701bf5e7",
+    "sources": [
+      "artifacts/forge/exp_forge_v01_benchmark_1000_n30/experiences_raw.jsonl"
+    ]
+  },
+  "name": "forge_v01_benchmark",
+  "output_dir": "artifacts/forge/exp_forge_v01_benchmark_1000_n30",
+  "policies": [
+    "freeburn",
+    "greedy",
+    "risk_aware",
+    "adaption_guided"
+  ],
+  "policy_summary": {
+    "n_total_episodes": 120,
+    "policies": {
+      "adaption_guided": {
+        "action_feasibility_rate": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "asset_survival": {
+          "ci95": [
+            0.9671,
+            1.0107
+          ],
+          "max": 1.0,
+          "mean": 0.9889,
+          "median": 1.0,
+          "min": 0.6667,
+          "n": 30,
+          "std": 0.0609
+        },
+        "avg_decision_latency_ms": {
+          "ci95": [
+            0.8887,
+            1.1752
+          ],
+          "max": 1.9316,
+          "mean": 1.032,
+          "median": 0.9183,
+          "min": 0.4853,
+          "n": 30,
+          "std": 0.4003
+        },
+        "breach_count": {
+          "ci95": [
+            -0.1645,
+            2.8979
+          ],
+          "max": 21.0,
+          "mean": 1.3667,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.2789
+        },
+        "burned_area_ha": {
+          "ci95": [
+            156.2561,
+            293.7439
+          ],
+          "max": 682.0,
+          "mean": 225.0,
+          "median": 161.5,
+          "min": 1.0,
+          "n": 30,
+          "std": 192.105
+        },
+        "burned_area_ratio": {
+          "ci95": [
+            0.0381,
+            0.0717
+          ],
+          "max": 0.1665,
+          "mean": 0.0549,
+          "median": 0.0394,
+          "min": 0.0002,
+          "n": 30,
+          "std": 0.0469
+        },
+        "containment_ratio": {
+          "ci95": [
+            0.7197,
+            0.7926
+          ],
+          "max": 1.0,
+          "mean": 0.7562,
+          "median": 0.7157,
+          "min": 0.6497,
+          "n": 30,
+          "std": 0.1018
+        },
+        "containment_tick": {
+          "ci95": null,
+          "max": 12.0,
+          "mean": 8.0,
+          "median": 6.0,
+          "min": 6.0,
+          "n": 3,
+          "std": 3.4641
+        },
+        "directive_rejection_rate": 0.0,
+        "firebreaks_built": {
+          "ci95": [
+            0.106,
+            1.1606
+          ],
+          "max": 6.0,
+          "mean": 0.6333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 1.4735
+        },
+        "hard_violation_rate": 0.0,
+        "lost_asset_priority": {
+          "ci95": [
+            -0.032,
+            0.0987
+          ],
+          "max": 1.0,
+          "mean": 0.0333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.1826
+        },
+        "mission_completion_rate": 1.0,
+        "n_episodes": 30,
+        "rejected_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "resource_drops": {
+          "ci95": [
+            9.6728,
+            13.9272
+          ],
+          "max": 23.0,
+          "mean": 11.8,
+          "median": 12.5,
+          "min": 0.0,
+          "n": 30,
+          "std": 5.9446
+        },
+        "runtime_ms": {
+          "ci95": [
+            115.8703,
+            143.5823
+          ],
+          "max": 205.94,
+          "mean": 129.7263,
+          "median": 131.895,
+          "min": 22.37,
+          "n": 30,
+          "std": 38.7207
+        },
+        "spot_ignitions": {
+          "ci95": [
+            0.4191,
+            3.8475
+          ],
+          "max": 22.0,
+          "mean": 2.1333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.7903
+        },
+        "strategy_changes": {
+          "ci95": [
+            0.4557,
+            1.3443
+          ],
+          "max": 5.0,
+          "mean": 0.9,
+          "median": 1.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 1.2415
+        },
+        "total_utility": {
+          "ci95": [
+            -230.2446,
+            -65.3406
+          ],
+          "max": 134.7044,
+          "mean": -147.7926,
+          "median": -69.6781,
+          "min": -746.9845,
+          "n": 30,
+          "std": 230.4122
+        },
+        "travel_distance": {
+          "ci95": [
+            166.7136,
+            213.6864
+          ],
+          "max": 287.0,
+          "mean": 190.2,
+          "median": 213.5,
+          "min": 31.0,
+          "n": 30,
+          "std": 65.6329
+        },
+        "water_consumed": {
+          "ci95": [
+            132.7473,
+            188.3193
+          ],
+          "max": 322.0,
+          "mean": 160.5333,
+          "median": 165.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 77.6481
+        }
+      },
+      "freeburn": {
+        "action_feasibility_rate": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "asset_survival": {
+          "ci95": [
+            0.9671,
+            1.0107
+          ],
+          "max": 1.0,
+          "mean": 0.9889,
+          "median": 1.0,
+          "min": 0.6667,
+          "n": 30,
+          "std": 0.0609
+        },
+        "avg_decision_latency_ms": {
+          "ci95": [
+            0.0364,
+            0.0398
+          ],
+          "max": 0.0539,
+          "mean": 0.0381,
+          "median": 0.0369,
+          "min": 0.0328,
+          "n": 30,
+          "std": 0.0048
+        },
+        "breach_count": {
+          "ci95": [
+            -0.1916,
+            2.8583
+          ],
+          "max": 21.0,
+          "mean": 1.3333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.2616
+        },
+        "burned_area_ha": {
+          "ci95": [
+            165.0821,
+            304.3846
+          ],
+          "max": 650.0,
+          "mean": 234.7333,
+          "median": 163.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 194.6406
+        },
+        "burned_area_ratio": {
+          "ci95": [
+            0.0403,
+            0.0743
+          ],
+          "max": 0.1587,
+          "mean": 0.0573,
+          "median": 0.0398,
+          "min": 0.0002,
+          "n": 30,
+          "std": 0.0475
+        },
+        "containment_ratio": {
+          "ci95": [
+            0.7149,
+            0.786
+          ],
+          "max": 1.0,
+          "mean": 0.7505,
+          "median": 0.7216,
+          "min": 0.6506,
+          "n": 30,
+          "std": 0.0993
+        },
+        "containment_tick": {
+          "ci95": null,
+          "max": 12.0,
+          "mean": 8.0,
+          "median": 6.0,
+          "min": 6.0,
+          "n": 3,
+          "std": 3.4641
+        },
+        "directive_rejection_rate": 0.0,
+        "firebreaks_built": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "hard_violation_rate": 0.0,
+        "lost_asset_priority": {
+          "ci95": [
+            -0.064,
+            0.1973
+          ],
+          "max": 2.0,
+          "mean": 0.0667,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.3651
+        },
+        "mission_completion_rate": 1.0,
+        "n_episodes": 30,
+        "rejected_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "resource_drops": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "runtime_ms": {
+          "ci95": [
+            88.8857,
+            107.9123
+          ],
+          "max": 141.3,
+          "mean": 98.399,
+          "median": 101.735,
+          "min": 18.31,
+          "n": 30,
+          "std": 26.5849
+        },
+        "spot_ignitions": {
+          "ci95": [
+            0.6561,
+            3.8106
+          ],
+          "max": 16.0,
+          "mean": 2.2333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.4075
+        },
+        "strategy_changes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "total_utility": {
+          "ci95": [
+            -228.5817,
+            -49.3661
+          ],
+          "max": 135.3244,
+          "mean": -138.9739,
+          "median": -46.9781,
+          "min": -1002.2269,
+          "n": 30,
+          "std": 250.4092
+        },
+        "travel_distance": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "water_consumed": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        }
+      },
+      "greedy": {
+        "action_feasibility_rate": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "asset_survival": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "avg_decision_latency_ms": {
+          "ci95": [
+            0.3523,
+            0.4547
+          ],
+          "max": 0.7725,
+          "mean": 0.4035,
+          "median": 0.3484,
+          "min": 0.2594,
+          "n": 30,
+          "std": 0.1431
+        },
+        "breach_count": {
+          "ci95": [
+            -0.1829,
+            2.8496
+          ],
+          "max": 21.0,
+          "mean": 1.3333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.2372
+        },
+        "burned_area_ha": {
+          "ci95": [
+            129.0453,
+            284.0214
+          ],
+          "max": 729.0,
+          "mean": 206.5333,
+          "median": 139.5,
+          "min": 1.0,
+          "n": 30,
+          "std": 216.5406
+        },
+        "burned_area_ratio": {
+          "ci95": [
+            0.0315,
+            0.0693
+          ],
+          "max": 0.178,
+          "mean": 0.0504,
+          "median": 0.0341,
+          "min": 0.0002,
+          "n": 30,
+          "std": 0.0529
+        },
+        "containment_ratio": {
+          "ci95": [
+            0.758,
+            0.8621
+          ],
+          "max": 1.0,
+          "mean": 0.81,
+          "median": 0.7265,
+          "min": 0.6207,
+          "n": 30,
+          "std": 0.1454
+        },
+        "containment_tick": {
+          "ci95": [
+            6.0957,
+            10.7043
+          ],
+          "max": 14.0,
+          "mean": 8.4,
+          "median": 8.0,
+          "min": 4.0,
+          "n": 10,
+          "std": 3.7178
+        },
+        "directive_rejection_rate": 0.0,
+        "firebreaks_built": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "hard_violation_rate": 0.0,
+        "lost_asset_priority": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "mission_completion_rate": 1.0,
+        "n_episodes": 30,
+        "rejected_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "resource_drops": {
+          "ci95": [
+            4.1005,
+            7.0995
+          ],
+          "max": 19.0,
+          "mean": 5.6,
+          "median": 5.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 4.1903
+        },
+        "runtime_ms": {
+          "ci95": [
+            76.2937,
+            109.6336
+          ],
+          "max": 167.12,
+          "mean": 92.9637,
+          "median": 112.25,
+          "min": 12.59,
+          "n": 30,
+          "std": 46.5843
+        },
+        "spot_ignitions": {
+          "ci95": [
+            0.4915,
+            3.6418
+          ],
+          "max": 17.0,
+          "mean": 2.0667,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.4017
+        },
+        "strategy_changes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "total_utility": {
+          "ci95": [
+            -204.6712,
+            -27.7165
+          ],
+          "max": 132.0244,
+          "mean": -116.1938,
+          "median": -50.3019,
+          "min": -707.8382,
+          "n": 30,
+          "std": 247.2502
+        },
+        "travel_distance": {
+          "ci95": [
+            154.7734,
+            222.8266
+          ],
+          "max": 309.0,
+          "mean": 188.8,
+          "median": 235.5,
+          "min": 40.0,
+          "n": 30,
+          "std": 95.0874
+        },
+        "water_consumed": {
+          "ci95": [
+            116.8936,
+            189.7731
+          ],
+          "max": 465.0,
+          "mean": 153.3333,
+          "median": 137.5,
+          "min": 35.0,
+          "n": 30,
+          "std": 101.8309
+        }
+      },
+      "risk_aware": {
+        "action_feasibility_rate": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "asset_survival": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "avg_decision_latency_ms": {
+          "ci95": [
+            0.3781,
+            0.4743
+          ],
+          "max": 0.7892,
+          "mean": 0.4262,
+          "median": 0.4002,
+          "min": 0.2713,
+          "n": 30,
+          "std": 0.1345
+        },
+        "breach_count": {
+          "ci95": [
+            -0.1857,
+            3.1857
+          ],
+          "max": 21.0,
+          "mean": 1.5,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.7106
+        },
+        "burned_area_ha": {
+          "ci95": [
+            125.8686,
+            272.8647
+          ],
+          "max": 648.0,
+          "mean": 199.3667,
+          "median": 140.0,
+          "min": 1.0,
+          "n": 30,
+          "std": 205.3905
+        },
+        "burned_area_ratio": {
+          "ci95": [
+            0.0307,
+            0.0666
+          ],
+          "max": 0.1582,
+          "mean": 0.0487,
+          "median": 0.0342,
+          "min": 0.0002,
+          "n": 30,
+          "std": 0.0501
+        },
+        "containment_ratio": {
+          "ci95": [
+            0.7582,
+            0.8634
+          ],
+          "max": 1.0,
+          "mean": 0.8108,
+          "median": 0.7223,
+          "min": 0.6185,
+          "n": 30,
+          "std": 0.147
+        },
+        "containment_tick": {
+          "ci95": [
+            6.0957,
+            10.7043
+          ],
+          "max": 14.0,
+          "mean": 8.4,
+          "median": 8.0,
+          "min": 4.0,
+          "n": 10,
+          "std": 3.7178
+        },
+        "directive_rejection_rate": 0.0,
+        "firebreaks_built": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "hard_violation_rate": 0.0,
+        "lost_asset_priority": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "mission_completion_rate": 1.0,
+        "n_episodes": 30,
+        "rejected_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "resource_drops": {
+          "ci95": [
+            4.5998,
+            7.4002
+          ],
+          "max": 16.0,
+          "mean": 6.0,
+          "median": 5.5,
+          "min": 1.0,
+          "n": 30,
+          "std": 3.9128
+        },
+        "runtime_ms": {
+          "ci95": [
+            76.2034,
+            109.9233
+          ],
+          "max": 169.1,
+          "mean": 93.0633,
+          "median": 114.705,
+          "min": 12.66,
+          "n": 30,
+          "std": 47.1153
+        },
+        "spot_ignitions": {
+          "ci95": [
+            0.4582,
+            3.8084
+          ],
+          "max": 20.0,
+          "mean": 2.1333,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 4.6811
+        },
+        "strategy_changes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 30,
+          "std": 0.0
+        },
+        "total_utility": {
+          "ci95": [
+            -195.9265,
+            -25.6826
+          ],
+          "max": 132.0244,
+          "mean": -110.8046,
+          "median": -51.4466,
+          "min": -643.3867,
+          "n": 30,
+          "std": 237.8737
+        },
+        "travel_distance": {
+          "ci95": [
+            151.4532,
+            216.2802
+          ],
+          "max": 301.0,
+          "mean": 183.8667,
+          "median": 228.5,
+          "min": 38.0,
+          "n": 30,
+          "std": 90.5796
+        },
+        "water_consumed": {
+          "ci95": [
+            127.0217,
+            192.9783
+          ],
+          "max": 380.0,
+          "mean": 160.0,
+          "median": 152.5,
+          "min": 35.0,
+          "n": 30,
+          "std": 92.158
+        }
+      }
+    }
+  },
+  "runtime_ms": 14337.75,
+  "scenario_count": 30,
+  "split_provenance": {
+    "actual_ratios": {
+      "test": 0.1617,
+      "train": 0.696,
+      "val": 0.1423
+    },
+    "counts": {
+      "test": 250,
+      "train": 1076,
+      "val": 220
+    },
+    "group_by": "root_scenario",
+    "group_counts": {
+      "test": 5,
+      "train": 21,
+      "val": 4
+    },
+    "leakage_verified": true,
+    "split_seed": 42,
+    "target_ratios": {
+      "test": 0.15,
+      "train": 0.7,
+      "val": 0.15
+    },
+    "warnings": []
+  },
+  "status": "completed",
+  "total_episodes": 120
+}

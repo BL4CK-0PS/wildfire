@@ -1,0 +1,77 @@
+{
+  "candidate_model_id": "mdl_a0e452261e55",
+  "champion_name": "risk_aware",
+  "checks": [
+    {
+      "detail": "Evaluated on 120 scenarios (min 30).",
+      "name": "min_eval_scenarios",
+      "passed": true,
+      "threshold": ">= 30",
+      "value": 120
+    },
+    {
+      "detail": "Validation primary_sector macro-F1=0.4441.",
+      "name": "val_sector_macro_f1",
+      "passed": true,
+      "threshold": ">= 0.1",
+      "value": 0.4441
+    },
+    {
+      "detail": "Action feasibility rate=1.0000.",
+      "name": "action_feasibility_rate",
+      "passed": true,
+      "threshold": ">= 0.95",
+      "value": 1.0
+    },
+    {
+      "detail": "Hard constraint violation rate=0.0083.",
+      "name": "hard_violation_rate",
+      "passed": true,
+      "threshold": "<= 0.05",
+      "value": 0.0083
+    },
+    {
+      "detail": "Inference fallback rate=0.0000.",
+      "name": "fallback_rate",
+      "passed": true,
+      "threshold": "<= 0.05",
+      "value": 0.0
+    },
+    {
+      "detail": "Avg decision latency=0.5044 ms.",
+      "name": "avg_inference_latency_ms",
+      "passed": true,
+      "threshold": "<= 25.0",
+      "value": 0.5044
+    },
+    {
+      "detail": "Candidate survival=0.9639 vs champion=0.9667 (delta=-0.0028).",
+      "name": "asset_survival_vs_champion",
+      "passed": false,
+      "threshold": ">= -0.0",
+      "value": -0.0028
+    },
+    {
+      "detail": "Candidate burned=328.97 ha vs champion=303.29 ha (delta=+25.68 ha).",
+      "name": "burned_area_vs_champion",
+      "passed": false,
+      "threshold": "<= 0.0 ha",
+      "value": 25.68
+    },
+    {
+      "detail": "Candidate utility=-292.91 vs champion=-260.05 (delta=-32.86).",
+      "name": "utility_vs_champion",
+      "passed": false,
+      "threshold": ">= 0.0",
+      "value": -32.86
+    }
+  ],
+  "decision": "REJECTED",
+  "promoted": false,
+  "rationale": "Candidate mdl_a0e452261e55 rejected (3/9 checks failed): asset_survival_vs_champion: Candidate survival=0.9639 vs champion=0.9667 (delta=-0.0028).; burned_area_vs_champion: Candidate burned=328.97 ha vs champion=303.29 ha (delta=+25.68 ha).; utility_vs_champion: Candidate utility=-292.91 vs champion=-260.05 (delta=-32.86).",
+  "regressions": [
+    "asset_survival_vs_champion: Candidate survival=0.9639 vs champion=0.9667 (delta=-0.0028).",
+    "burned_area_vs_champion: Candidate burned=328.97 ha vs champion=303.29 ha (delta=+25.68 ha).",
+    "utility_vs_champion: Candidate utility=-292.91 vs champion=-260.05 (delta=-32.86)."
+  ]
+}

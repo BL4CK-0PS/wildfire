@@ -1,0 +1,75 @@
+{
+  "actor_arch": "foundry_ln_gelu",
+  "excluded_teacher_heads": [
+    "critic_net (preserved student)",
+    "value_head (preserved student)"
+  ],
+  "hidden_dims": [
+    128,
+    64
+  ],
+  "max_abs_logit_diff": {
+    "resource_mode": 0.0,
+    "sector": 0.0,
+    "strategy": 0.0,
+    "task": 0.0
+  },
+  "normalization_copied_from_teacher": true,
+  "parity_check_samples": 30,
+  "prediction_agreement": {
+    "resource_mode": 1.0,
+    "sector": 1.0,
+    "strategy": 1.0,
+    "task": 1.0
+  },
+  "student_critic_hidden_dims": [
+    256,
+    128
+  ],
+  "teacher_checkpoint": "artifacts/adaptive/checkpoints/adaptive_v03_teacher_guided_best",
+  "teacher_model_id": "adaptive_v03_teacher_guided_best",
+  "teacher_type": "MaskedActorCritic",
+  "teacher_weights_sha256": "3ef626e212125899508e6bd0a9c7cb01547bdd21cf42cf2fb89674d833677464",
+  "transferred_layers": [
+    {
+      "shape": [
+        128,
+        64
+      ],
+      "source": "actor_net",
+      "target": "actor_net"
+    },
+    {
+      "shape": [
+        4,
+        64
+      ],
+      "source": "actor_heads.strategy",
+      "target": "actor_heads.strategy"
+    },
+    {
+      "shape": [
+        16,
+        64
+      ],
+      "source": "actor_heads.sector",
+      "target": "actor_heads.sector"
+    },
+    {
+      "shape": [
+        5,
+        64
+      ],
+      "source": "actor_heads.task",
+      "target": "actor_heads.task"
+    },
+    {
+      "shape": [
+        3,
+        64
+      ],
+      "source": "actor_heads.resource_mode",
+      "target": "actor_heads.resource_mode"
+    }
+  ]
+}

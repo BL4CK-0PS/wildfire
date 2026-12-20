@@ -1,0 +1,37 @@
+{
+  "dataset_sha256": "5d9f5803e482d360a618485cb2f28c3559003b07cc5473f970477d5e00c218f3",
+  "difficulty_distribution": {
+    "easy": 746,
+    "medium": 800
+  },
+  "duplicate_records": 0,
+  "error_categories": {},
+  "invalid_records": 0,
+  "missing_value_records": 0,
+  "policy_distribution": {
+    "adaption_guided": 420,
+    "freeburn": 420,
+    "greedy": 353,
+    "risk_aware": 353
+  },
+  "quarantined_records": 0,
+  "scenario_family_distribution": {
+    "baseline_wildfire": 120,
+    "conflicting_tactical_objectives": 104,
+    "critical_infrastructure_protection": 86,
+    "dry_fuel_wildfire": 120,
+    "fire_containment_failure": 120,
+    "firebreak_defense": 106,
+    "high_uncertainty": 120,
+    "limited_resource": 120,
+    "multiple_simultaneous_fronts": 120,
+    "residential_asset_protection": 100,
+    "resource_exhaustion": 74,
+    "spotting_and_secondary_ignition": 120,
+    "steep_terrain_wildfire": 82,
+    "wind_driven_wildfire": 76,
+    "wind_shift": 78
+  },
+  "total_records": 1546,
+  "valid_records": 1546
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": "0.1.0",
+  "output_dir": "artifacts/adaptive",
+  "registry_db_path": "artifacts/forge/forge.sqlite3",
+  "env": {
+    "planning_interval": 2,
+    "max_ticks": 28,
+    "terminate_on_extinguished": true,
+    "terminate_on_catastrophe_burned_ratio": 0.85,
+    "seed": 200000
+  },
+  "reward": {
+    "config_version": "adaptive_reward_v0.1",
+    "burned_delta_penalty_per_ha": -0.15,
+    "asset_loss_delta_penalty_per_priority": -12.0,
+    "exposure_reduction_bonus": 1.5,
+    "containment_progress_bonus": 4.0,
+    "effective_suppression_bonus_per_cell": 0.08,
+    "firebreak_breach_penalty": -1.5,
+    "water_penalty_per_unit": -0.01,
+    "drop_penalty": -0.05,
+    "invalid_action_penalty": -2.0,
+    "crew_hazard_penalty": -3.0,
+    "crew_hazard_threshold": 1.2,
+    "terminal_extinguished_bonus": 8.0,
+    "terminal_all_assets_saved_bonus": 6.0,
+    "terminal_catastrophe_penalty": -15.0,
+    "step_reward_clip": 25.0
+  },
+  "ppo": {
+    "seed": 42,
+    "device": "cuda",
+    "hidden_dims": [
+      128,
+      64
+    ],
+    "actor_arch": "foundry_ln_gelu",
+    "training_mode": "bc_init_teacher_aux",
+    "teacher_checkpoint": "artifacts/foundry/checkpoints/mdl_a0e452261e55",
+    "teacher_aux_coef": 0.2,
+    "teacher_decay_updates": 25,
+    "advantage_norm_mode": "family_scaled",
+    "lr_schedule": "linear",
+    "entropy_decay_to": 0.002,
+    "rollout_steps": 128,
+    "total_updates": 50,
+    "ppo_epochs": 4,
+    "batch_size": 32,
+    "learning_rate": 0.00015,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "entropy_coef": 0.008,
+    "value_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.025,
+    "eval_every_updates": 10,
+    "checkpoint_every_updates": 10,
+    "early_stop_patience": null
+  },
+  "evaluation": {
+    "scenario_count": 100,
+    "base_seed": 120000,
+    "steps": 28,
+    "planning_interval": 2,
+    "policies": [
+      "freeburn",
+      "greedy",
+      "risk_aware",
+      "adaption_guided",
+      "adaptive_ppo"
+    ],
+    "champion_policy": "risk_aware"
+  },
+  "promotion": {
+    "min_eval_scenarios": 50,
+    "max_asset_survival_regression": 0.0,
+    "max_invalid_action_rate": 0.02,
+    "max_safety_violation_rate": 0.05,
+    "min_utility_improvement": 0.0,
+    "max_burned_area_regression_ha": 0.0,
+    "max_family_utility_regression": 50.0
+  }
+}
