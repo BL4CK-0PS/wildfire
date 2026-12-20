@@ -66,7 +66,7 @@ h1 { margin: 2px 0 2px; font-size: 28px; font-family: var(--serif); font-weight:
 .banner strong { color: #ffd89a; }
 
 .workspace {
-  display: grid; grid-template-columns: 320px minmax(0, 1fr) 340px;
+  display: grid; grid-template-columns: 296px minmax(0, 1fr) 330px;
   gap: 14px; padding: 14px 20px 20px; align-items: start;
 }
 .panel {
@@ -88,7 +88,8 @@ h1 { margin: 2px 0 2px; font-size: 28px; font-family: var(--serif); font-weight:
 
 .field { display: grid; gap: 5px; margin-bottom: 10px; }
 .field span, .field-label { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
-.field-inline { grid-template-columns: 1fr 90px; align-items: center; gap: 10px; margin-bottom: 8px; }
+.field-inline { grid-template-columns: 1fr 110px; align-items: center; gap: 10px; margin-bottom: 8px; }
+.field-policy { grid-template-columns: 1fr; gap: 4px; grid-column: 1 / -1; }
 .field-inline input { width: 100%; }
 select, input[type="number"], input[type="text"] {
   width: 100%; background: #121715; border: 1px solid #4a5550; color: var(--ink);
@@ -223,6 +224,9 @@ input[type="range"] { width: 100%; accent-color: #d97745; }
 }
 .footer p { margin: 0; }
 
+@media (max-width: 1560px) {
+  .board-layout { grid-template-columns: 1fr; }
+}
 @media (max-width: 1400px) {
   .workspace { grid-template-columns: 300px minmax(0, 1fr); }
   .col-right { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; display: grid; }
@@ -253,3 +257,57 @@ input[type="range"] { width: 100%; accent-color: #d97745; }
 .muted-inline { color: #9a958c; }
 .panel-header-sub { background: #181e1b; }
 #directiveStatus { line-height: 1.6; }
+
+/* Satellite Intelligence (Phase 1 NASA FIRMS) */
+.panel-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg-compact .seg-btn { padding: 4px 10px; font-size: 11px; min-height: 28px; }
+#satCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+#satCanvas[hidden], #gridCanvas[hidden] { display: none; }
+.sw-sat { background: #ff4d6d; border-radius: 50%; }
+.sat-meta-grid { display: grid; gap: 4px; margin-bottom: 10px; }
+.sat-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 0; border-bottom: 1px dashed #2a322e; }
+.sat-kv .k { color: var(--ink-dim); }
+.sat-kv .v { color: var(--ink); font-family: var(--mono); text-align: right; word-break: break-word; }
+.sat-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 6px; }
+.field-compact { margin-bottom: 0; }
+.field-compact select { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+.btn-sm { min-height: 32px; padding: 5px 10px; font-size: 11px; white-space: nowrap; }
+.sat-caveat { border-top: 1px solid var(--line-soft); padding-top: 6px; margin-top: 8px; color: #a7a093; }
+.sat-obs-list { padding: 10px 12px; display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.sat-obs-item {
+  padding: 8px 9px; border: 1px solid #2d3632; background: #151b18; border-radius: 2px;
+  cursor: pointer; text-align: left; width: 100%; transition: border-color 0.12s ease, background 0.12s ease;
+}
+.sat-obs-item:hover { border-color: #7c4d44; background: #1b201d; }
+.sat-obs-item.selected { border-color: #ff6b81; background: #261b1d; }
+.sat-obs-top { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; margin-bottom: 3px; }
+.sat-obs-sat { font-size: 11px; font-weight: 700; color: #f1e6e1; font-family: var(--mono); }
+.sat-obs-time { font-size: 10px; color: var(--ink-dim); font-family: var(--mono); }
+.sat-obs-meta { font-size: 10px; color: #c7bfb4; font-family: var(--mono); }
+.tag-conf-h { color: #ffd4d8; border-color: #9e3d4c; background: #3e1b21; }
+.tag-conf-n { color: #ffe7bd; border-color: #8a642c; background: #352717; }
+.tag-conf-l { color: #e2dfd5; border-color: #5c5a52; background: #262622; }
+.pill-sat-live { color: #ffe1e5; border-color: #b04152; background: #3a1a20; }
+@media (max-width: 600px) {
+  .sat-controls { grid-template-columns: 1fr 1fr; }
+  .sat-controls .btn { grid-column: 1 / -1; }
+}
+.wx-forecast-list { margin-top: 8px; display: grid; gap: 3px; max-height: 110px; overflow: auto; }
+.wx-fc-row {
+  display: flex; justify-content: space-between; gap: 6px; font-size: 10px;
+  font-family: var(--mono); color: #c7bfb4; padding: 2px 4px;
+  border-bottom: 1px dashed #262e2a;
+}
+.wx-fc-row .wx-fc-tag { color: #8da6b8; }
+
+/* Satellite map: NASA GIBS imagery controls */
+.imagery-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 8px 14px 4px; }
+.imagery-bar[hidden], .imagery-meta[hidden] { display: none; }
+.imagery-bar select { max-width: 320px; }
+.date-nav { display: flex; gap: 4px; align-items: center; }
+.date-nav input[type="date"] { background: #141c18; color: #e8e3d8; border: 1px solid #3a4540; border-radius: 4px; padding: 3px 6px; font: inherit; color-scheme: dark; }
+.chk-inline { display: flex; gap: 6px; align-items: center; font-size: 12px; color: #cfcac0; padding-bottom: 4px; }
+.imagery-meta { padding: 0 14px 6px; margin: 0; font-size: 11.5px; line-height: 1.45; }
+#satCanvas { cursor: grab; touch-action: none; }
+#satCanvas:active { cursor: grabbing; }
+.pill[hidden] { display: none; }

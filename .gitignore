@@ -24,9 +24,20 @@ env/
 # Environment / secrets
 .env
 .env.*
+!.env.example
+
+# Runtime PIDs and logs
+artifacts/run/
+artifacts/logs/
 
 # IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Satellite imagery cache and local verification output
+artifacts/cache/
+artifacts/verify/
+scripts/browser/node_modules/
+artifacts/*.scheduler.lock

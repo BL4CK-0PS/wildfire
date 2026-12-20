@@ -1,0 +1,7 @@
+{
+  "name": "fireline-browser-verification",
+  "private": true,
+  "description": "Real-browser verification of THE FIRELINE satellite map (NASA GIBS + FIRMS).",
+  "scripts": { "verify": "node verify_satellite.js ../../artifacts/verify/browser" },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

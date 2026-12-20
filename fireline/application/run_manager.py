@@ -18,9 +18,14 @@ from typing import Any
 from uuid import uuid4
 
 from ..contracts import MissionConfig
-from ..kernel import SimulationKernel
+from ..kernel import SimulationKernel, compute_metrics
 from ..persistence.store import RunStore
-from .adapters import mission_config_hash, snapshot_to_dict
+from .adapters import (
+    mission_config_hash,
+    mission_config_to_scenario,
+    snapshot_to_dict,
+    snapshot_to_frame_dict,
+)
 from .orchestrator import SUPPORTED_POLICIES, SimulationOrchestrator
 
 logger = logging.getLogger(__name__)
@@ -54,6 +59,10 @@ class RunRecord:
     done_event: Event = field(default_factory=Event)
     lock: Lock = field(default_factory=Lock)
 
+    tick_interval_ms: int = 0
+    offline_mode: bool = True
+    asset_ids: list[str] | None = None
+    mission_config: MissionConfig | None = None
     worker: Thread | None = None
 
     def __post_init__(self) -> None:
@@ -79,10 +88,42 @@ class RunManager:
         self._runs: dict[str, RunRecord] = {}
         self._lock = Lock()
         self._store = store
+        if self._store is not None:
+            try:
+                reconciled = self._store.reconcile_interrupted_runs()
+                if reconciled:
+                    logger.info("Reconciled %d interrupted simulation run(s) from prior process.", reconciled)
+            except Exception as exc:
+                logger.warning("Failed to reconcile interrupted runs: %s", exc)
 
     @property
     def store(self) -> RunStore | None:
         return self._store
+
+    def _build_frame(self, run: RunRecord, *, include_grids: bool = True) -> dict[str, Any]:
+        snap = run.kernel.snapshot()
+        metrics = asdict(compute_metrics(run.kernel.state, run.kernel.scenario))
+        return snapshot_to_frame_dict(
+            snap,
+            run.kernel.scenario,
+            run_id=run.run_id,
+            status=run.status,
+            metrics=metrics,
+            asset_ids=run.asset_ids,
+            include_grids=include_grids,
+        )
+
+    def _persist_frame(self, run: RunRecord) -> dict[str, Any]:
+        frame = self._build_frame(run, include_grids=True)
+        self._persist_safe(
+            "save_run_frame",
+            run.run_id,
+            tick=frame["tick"],
+            sim_minutes=frame["sim_minutes"],
+            state_version=frame["state_version"],
+            frame=frame,
+        )
+        return frame
 
     def start(
         self,
@@ -93,8 +134,10 @@ class RunManager:
         config: MissionConfig | None = None,
         orchestrator: SimulationOrchestrator | None = None,
         offline_mode: bool = True,
+        auto_start: bool = True,
+        tick_interval_ms: int = 0,
     ) -> RunRecord:
-        """Create and start a new background simulation run."""
+        """Create a new simulation run, optionally launching its background worker."""
         resolved_ticks = int(kernel.scenario.steps if total_ticks is None else total_ticks)
         if resolved_ticks < 1:
             raise ValueError("total_ticks must be at least 1")
@@ -129,6 +172,7 @@ class RunManager:
         )
         cfg_hash = mission_config_hash(config) if config is not None else kernel.config_hash
         scenario_id = config.scenario_id if config is not None else kernel.scenario.scenario_id
+        initial_status = "queued" if auto_start else "created"
 
         run = RunRecord(
             run_id=str(uuid4()),
@@ -139,8 +183,13 @@ class RunManager:
             config_hash=cfg_hash,
             scenario_config=scenario_cfg,
             orchestrator=orchestrator,
+            status=initial_status,
             initial_tick=kernel.tick,
             current_tick=kernel.tick,
+            tick_interval_ms=max(0, min(int(tick_interval_ms), 5000)),
+            offline_mode=offline_mode,
+            asset_ids=list(config.asset_ids) if config is not None and config.asset_ids else None,
+            mission_config=config,
         )
 
         self._persist_safe(
@@ -156,7 +205,17 @@ class RunManager:
             progress=0.0,
             created_at=run.created_at,
         )
+        # Persist authoritative initial tick-0 frame snapshot.
+        self._persist_frame(run)
 
+        with self._lock:
+            self._runs[run.run_id] = run
+
+        if auto_start:
+            self._spawn_worker(run)
+        return run
+
+    def _spawn_worker(self, run: RunRecord) -> None:
         worker = Thread(
             target=self._execute,
             args=(run,),
@@ -164,12 +223,147 @@ class RunManager:
             daemon=True,
         )
         run.worker = worker
-
-        with self._lock:
-            self._runs[run.run_id] = run
-
         worker.start()
+
+    def start_run(self, run_id: str) -> RunRecord:
+        """Transition a 'created' run into background execution."""
+        run = self.get_run(run_id)
+        with run.lock:
+            if run.status != "created":
+                raise ValueError(
+                    f"Only created simulations can be started (current status: {run.status})"
+                )
+            if run.worker is not None and run.worker.is_alive():
+                raise ValueError("Simulation worker is already running.")
+            run.status = "queued"
+            run.cancel_event.clear()
+            run.pause_event.set()
+            run.done_event.clear()
+        self._persist_safe("update_status", run.run_id, "queued")
+        self._spawn_worker(run)
         return run
+
+    def step_run(self, run_id: str) -> dict[str, Any]:
+        """Advance a created or paused run by exactly one external simulation tick."""
+        run = self.get_run(run_id)
+        with run.lock:
+            if run.status not in {"created", "paused"}:
+                raise ValueError(
+                    f"Only created or paused simulations can be stepped (current status: {run.status})"
+                )
+            target_tick = run.initial_tick + run.total_ticks
+            if run.current_tick >= target_tick:
+                raise ValueError("Simulation has already reached total_ticks.")
+            if run.started_at is None:
+                run.started_at = datetime.now(timezone.utc)
+            if run.orchestrator is not None:
+                step_result = run.orchestrator.step()
+            else:
+                step_result = run.kernel.step(policy=run.policy)
+            metric_dict = asdict(step_result.metrics)
+            run.current_tick = step_result.tick
+            progress = _compute_progress(run.current_tick, run.initial_tick, run.total_ticks)
+            completed = run.current_tick >= target_tick
+            if completed:
+                run.status = "completed"
+                run.finished_at = datetime.now(timezone.utc)
+                run.result = (
+                    run.orchestrator.build_result_summary()
+                    if run.orchestrator is not None
+                    else {**metric_dict, "policy": run.policy, "seed": int(run.kernel.scenario.seed)}
+                )
+                run.done_event.set()
+            frame = self._build_frame(run, include_grids=True)
+            status_now = run.status
+            finished_at = run.finished_at
+            result_payload = dict(run.result) if run.result is not None else None
+            started_at = run.started_at
+
+        self._persist_safe("save_tick_metric", run.run_id, metric_dict)
+        self._persist_safe(
+            "save_run_frame",
+            run.run_id,
+            tick=frame["tick"],
+            sim_minutes=frame["sim_minutes"],
+            state_version=frame["state_version"],
+            frame=frame,
+        )
+        if completed and finished_at is not None:
+            self._persist_safe(
+                "save_result",
+                run.run_id,
+                status="completed",
+                current_tick=frame["tick"],
+                progress=progress,
+                finished_at=finished_at,
+                result=result_payload,
+                error=None,
+            )
+        else:
+            self._persist_safe(
+                "update_status",
+                run.run_id,
+                status_now,
+                started_at=started_at,
+            )
+            self._persist_safe(
+                "update_progress",
+                run.run_id,
+                current_tick=frame["tick"],
+                progress=progress,
+            )
+        return frame
+
+    def reset_run(self, run_id: str) -> dict[str, Any]:
+        """Cancel any active worker and deterministically reset a run to tick 0."""
+        run = self.get_run(run_id)
+        with run.lock:
+            worker = run.worker
+            if worker is not None and worker.is_alive():
+                run.cancel_event.set()
+                run.pause_event.set()
+        if worker is not None and worker.is_alive():
+            worker.join(timeout=5.0)
+            if worker.is_alive():
+                raise ValueError("Simulation worker did not stop in time to reset.")
+
+        with run.lock:
+            if run.mission_config is not None:
+                scenario = mission_config_to_scenario(run.mission_config)
+            else:
+                scenario = run.kernel.scenario
+            new_kernel = SimulationKernel(scenario)
+            new_orchestrator = SimulationOrchestrator(
+                config=run.mission_config,
+                policy=run.policy,
+                kernel=new_kernel,
+                offline_mode=run.offline_mode,
+            )
+            run.kernel = new_kernel
+            run.orchestrator = new_orchestrator
+            run.initial_tick = 0
+            run.current_tick = 0
+            run.status = "created"
+            run.started_at = None
+            run.finished_at = None
+            run.result = None
+            run.error = None
+            run.worker = None
+            run.pause_event.set()
+            run.cancel_event.clear()
+            run.done_event.clear()
+            frame = self._build_frame(run, include_grids=True)
+
+        self._persist_safe("reset_run_record", run.run_id)
+        self._persist_safe(
+            "save_run_frame",
+            run.run_id,
+            tick=frame["tick"],
+            sim_minutes=frame["sim_minutes"],
+            state_version=frame["state_version"],
+            frame=frame,
+        )
+        return frame
 
     def _persist_safe(self, method: str, *args: Any, **kwargs: Any) -> None:
         if self._store is None:
@@ -235,12 +429,16 @@ class RunManager:
                     progress = _compute_progress(run.current_tick, run.initial_tick, run.total_ticks)
 
                 self._persist_safe("save_tick_metric", run.run_id, metric_dict)
+                self._persist_frame(run)
                 self._persist_safe(
                     "update_progress",
                     run.run_id,
                     current_tick=step_result.tick,
                     progress=progress,
                 )
+
+                if run.tick_interval_ms > 0 and step_result.tick < target_tick and not run.cancel_event.is_set():
+                    run.cancel_event.wait(timeout=run.tick_interval_ms / 1000.0)
 
             with run.lock:
                 final_cancelled = run.cancel_event.is_set()
@@ -330,7 +528,7 @@ class RunManager:
     def cancel(self, run_id: str) -> RunRecord:
         run = self.get_run(run_id)
         with run.lock:
-            if run.status not in {"queued", "running", "paused"}:
+            if run.status not in {"created", "queued", "running", "paused"}:
                 raise ValueError(f"Simulation cannot be cancelled (current status: {run.status})")
             run.cancel_event.set()
             run.pause_event.set()
@@ -426,10 +624,45 @@ class RunManager:
         raise KeyError(f"Run not found: {run_id}")
 
     def get_snapshot(self, run_id: str, *, include_grids: bool = False) -> dict[str, Any]:
-        """Return an immutable serialized snapshot of an in-memory run's current state."""
+        """Return an immutable serialized snapshot of an in-memory or persisted run's latest state."""
+        with self._lock:
+            run = self._runs.get(run_id)
+        if run is not None:
+            with run.lock:
+                snap = run.kernel.snapshot()
+            return snapshot_to_dict(snap, include_grids=include_grids)
+        if self._store is not None:
+            frame = self._store.get_latest_run_frame(run_id, include_grids=include_grids)
+            if frame is not None:
+                return frame
+        raise KeyError(f"Run not found: {run_id}")
+
+    def get_frames(
+        self,
+        run_id: str,
+        *,
+        from_tick: int = 0,
+        limit: int = 100,
+        include_grids: bool = True,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Return ordered persisted frames and total frame count for a run."""
+        # Validate run existence.
+        self.get_status(run_id)
+        if self._store is not None:
+            frames = self._store.get_run_frames(
+                run_id,
+                from_tick=from_tick,
+                limit=limit,
+                include_grids=include_grids,
+            )
+            total = self._store.count_run_frames(run_id)
+            return frames, total
         run = self.get_run(run_id)
-        snap = run.kernel.snapshot()
-        return snapshot_to_dict(snap, include_grids=include_grids)
+        with run.lock:
+            frame = self._build_frame(run, include_grids=include_grids)
+        if frame["tick"] >= from_tick:
+            return [frame], 1
+        return [], 0
 
     def get_tick_metrics(self, run_id: str) -> list[dict[str, Any]]:
         """Return per-tick metric history from persistence or kernel history."""

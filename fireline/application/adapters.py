@@ -152,3 +152,58 @@ def snapshot_to_dict(
         }
 
     return payload
+
+
+def snapshot_to_frame_dict(
+    snapshot: SimulationSnapshot,
+    scenario: Scenario,
+    *,
+    run_id: str,
+    status: str,
+    metrics: dict[str, Any],
+    asset_ids: list[str] | None = None,
+    include_grids: bool = True,
+) -> dict[str, Any]:
+    """Serialize an authoritative SimulationSnapshot into a compact dashboard frame."""
+    rows, cols = snapshot.burn_state.shape
+    resolved_ids = asset_ids or [f"A{i+1}" for i in range(len(scenario.assets))]
+    assets = [
+        {
+            "id": resolved_ids[i] if i < len(resolved_ids) else f"A{i+1}",
+            "row": int(r),
+            "col": int(c),
+            "burned": bool(snapshot.burned[r, c]),
+        }
+        for i, (r, c) in enumerate(scenario.assets)
+    ]
+
+    frame: dict[str, Any] = {
+        "run_id": run_id,
+        "scenario_id": snapshot.scenario_id,
+        "tick": int(snapshot.tick),
+        "sim_minutes": float(metrics.get("sim_minutes", snapshot.tick * scenario.tick_minutes)),
+        "state_version": int(snapshot.state_version),
+        "status": status,
+        "grid_size": [int(rows), int(cols)],
+        "cell_size_m": float(scenario.cell_size_m),
+        "wind": {
+            "speed_ms": float(scenario.wind_speed),
+            "dir_deg": float(scenario.wind_dir_deg),
+        },
+        "assets": assets,
+        "units": [u.to_dict() for u in snapshot.units],
+        "metrics": dict(metrics),
+    }
+
+    if include_grids:
+        frame["layers"] = {
+            "burn_state": snapshot.burn_state.astype(int).ravel().tolist(),
+            "intensity": np.round(snapshot.fire_intensity.astype(np.float32), 2).ravel().tolist(),
+            "fuel": np.round(snapshot.fuel_load.astype(np.float32), 3).ravel().tolist(),
+            "moisture": np.round(snapshot.fuel_moisture.astype(np.float32), 3).ravel().tolist(),
+            "elevation": np.round(snapshot.elevation.astype(np.float32), 1).ravel().tolist(),
+            "firebreak": snapshot.firebreak.astype(int).ravel().tolist(),
+            "suppression": np.round(snapshot.suppression.astype(np.float32), 2).ravel().tolist(),
+        }
+
+    return frame

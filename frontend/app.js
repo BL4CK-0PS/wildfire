@@ -13,6 +13,8 @@
 
   const els = {
     apiStatusPill: document.getElementById('apiStatusPill'),
+    satStatusPill: document.getElementById('satStatusPill'),
+    wxStatusPill: document.getElementById('wxStatusPill'),
     modePill: document.getElementById('modePill'),
     simStatusPill: document.getElementById('simStatusPill'),
     dataBanner: document.getElementById('dataBanner'),
@@ -30,6 +32,7 @@
     btnStart: document.getElementById('btnStart'),
     btnPause: document.getElementById('btnPause'),
     btnResume: document.getElementById('btnResume'),
+    btnStep: document.getElementById('btnStep'),
     btnReset: document.getElementById('btnReset'),
     btnRunBenchmark: document.getElementById('btnRunBenchmark'),
     btnPlayPause: document.getElementById('btnPlayPause'),
@@ -40,7 +43,22 @@
     timelineHint: document.getElementById('timelineHint'),
     frameSourcePill: document.getElementById('frameSourcePill'),
     mapSubtitle: document.getElementById('mapSubtitle'),
+    btnViewSim: document.getElementById('btnViewSim'),
+    btnViewSat: document.getElementById('btnViewSat'),
     canvas: document.getElementById('gridCanvas'),
+    satCanvas: document.getElementById('satCanvas'),
+    imageryBar: document.getElementById('imageryBar'),
+    imageryMeta: document.getElementById('imageryMeta'),
+    imageryPill: document.getElementById('imageryPill'),
+    imgProductSelect: document.getElementById('imgProductSelect'),
+    imgDateInput: document.getElementById('imgDateInput'),
+    btnImgPrev: document.getElementById('btnImgPrev'),
+    btnImgNext: document.getElementById('btnImgNext'),
+    btnImgLatest: document.getElementById('btnImgLatest'),
+    btnMapZoomIn: document.getElementById('btnMapZoomIn'),
+    btnMapZoomOut: document.getElementById('btnMapZoomOut'),
+    btnMapReset: document.getElementById('btnMapReset'),
+    chkMatchDate: document.getElementById('chkMatchDate'),
     hoverOverlay: document.getElementById('hoverOverlay'),
     layerList: document.getElementById('layerList'),
     inspectCoord: document.getElementById('inspectCoord'),
@@ -59,6 +77,29 @@
     directiveRationale: document.getElementById('directiveRationale'),
     historyMeta: document.getElementById('historyMeta'),
     historyList: document.getElementById('historyList'),
+    satPanelPill: document.getElementById('satPanelPill'),
+    satReachable: document.getElementById('satReachable'),
+    satLastFetch: document.getElementById('satLastFetch'),
+    satLatestObs: document.getElementById('satLatestObs'),
+    satFreshness: document.getElementById('satFreshness'),
+    satCount: document.getElementById('satCount'),
+    satBbox: document.getElementById('satBbox'),
+    satHoursSelect: document.getElementById('satHoursSelect'),
+    satFilterSelect: document.getElementById('satFilterSelect'),
+    btnSatRefresh: document.getElementById('btnSatRefresh'),
+    satMessage: document.getElementById('satMessage'),
+    satListMeta: document.getElementById('satListMeta'),
+    satObsList: document.getElementById('satObsList'),
+    wxPanelPill: document.getElementById('wxPanelPill'),
+    wxTemp: document.getElementById('wxTemp'),
+    wxHumidity: document.getElementById('wxHumidity'),
+    wxWind: document.getElementById('wxWind'),
+    wxPrecip: document.getElementById('wxPrecip'),
+    wxObserved: document.getElementById('wxObserved'),
+    wxFreshness: document.getElementById('wxFreshness'),
+    btnWxRefresh: document.getElementById('btnWxRefresh'),
+    wxMessage: document.getElementById('wxMessage'),
+    wxForecastList: document.getElementById('wxForecastList'),
   };
 
   const state = {
@@ -87,13 +128,63 @@
       units: true,
       routes: false,
       suppression: true,
+      satellite: true,
+      imagery: true,
       gridlines: false,
+    },
+    mapView: 'sim', // 'sim' | 'sat'
+    satellite: {
+      status: null,
+      observations: [],
+      totalMatching: 0,
+      truncated: false,
+      defaultBbox: { west: 76.45, south: 11.15, east: 76.95, north: 11.55 },
+      selectedObsId: null,
+      hoverObsId: null,
+      loading: false,
+      refreshing: false,
+      obsRequestId: 0,
+      error: null,
+      projectedPoints: [], // cached [{x, y, obs, r}] for fast hit-testing
+    },
+    imagery: {
+      products: [],
+      productsById: {},
+      productId: null,
+      date: null,
+      capabilities: null,
+      loading: false,
+      error: null,
+      notice: null,
+      view: null, // { cx, cy, dpp } — centre lon/lat and degrees per canvas pixel
+      tiles: new Map(),
+      lastSummary: {},
+      pixelStats: null,
+      matchDate: false,
+      drag: null,
+      dragMoved: false,
     },
     benchmark: { source: null, rows: [] },
     demoRuns: null,
     localBenchmark: null,
     adaptionHistory: [],
     liveRunCache: {}, // key: policy|seed|steps -> result
+    liveRunInFlight: false,
+    liveRun: {
+      runId: null,
+      status: 'idle', // idle | created | queued | running | paused | completed | failed | cancelled
+      totalTicks: 48,
+      lastFetchedTick: -1,
+      pollTimer: null,
+      pollSeq: 0,
+      pollInFlight: false,
+      active: false,
+    },
+    weather: {
+      status: null,
+      refreshing: false,
+      error: null,
+    },
   };
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
@@ -173,11 +264,26 @@
   }
 
   async function detectApi() {
-    // Prefer same-origin when served by backend; fallback to localhost:8000 for static serving.
-    const candidates = ['', 'http://127.0.0.1:8000', 'http://localhost:8000'];
+    // Prefer port 8000 when served from static dev server on port 8080 to avoid noisy 404s.
+    const sameOriginFirst = !(typeof location !== 'undefined' && location.port === '8080');
+    let candidates = sameOriginFirst
+      ? ['', 'http://127.0.0.1:8000', 'http://localhost:8000']
+      : ['http://127.0.0.1:8000', 'http://localhost:8000', ''];
+    // Optional explicit backend: ?api=http://127.0.0.1:8001 (http/https URLs only).
+    if (typeof location !== 'undefined' && location.search) {
+      const override = new URLSearchParams(location.search).get('api');
+      if (override && /^https?:\/\/[^\s/]+(:\d+)?\/?$/.test(override)) candidates = [override.replace(/\/$/, '')];
+    }
     for (const base of candidates) {
+      let timer = null;
       try {
-        const data = await fetchJson(`${base}/api/health`, { method: 'GET' });
+        const opts = { method: 'GET' };
+        if (typeof AbortController !== 'undefined') {
+          const ctrl = new AbortController();
+          opts.signal = ctrl.signal;
+          timer = setTimeout(() => ctrl.abort(), 3000);
+        }
+        const data = await fetchJson(`${base}/api/health`, opts);
         if (data && data.status === 'ok') {
           state.api.available = true;
           state.api.base = base;
@@ -185,6 +291,7 @@
           return true;
         }
       } catch (_) { /* try next */ }
+      finally { if (timer) clearTimeout(timer); }
     }
     state.api.available = false;
     state.api.base = '';
@@ -321,11 +428,14 @@
 
   function updateTimelineLabels() {
     const frame = currentFrame();
-    const totalTicks = (state.scenario && state.scenario.steps) || 48;
+    const totalTicks = (state.liveRun && state.liveRun.active)
+      ? state.liveRun.totalTicks
+      : ((state.scenario && state.scenario.steps) || 48);
     const tick = frame ? frame.tick : 0;
     els.timelineLabel.textContent = `Tick ${tick} / ${totalTicks}`;
-    els.playbackTime.textContent = fmtTime(tick * TICK_MINUTES);
-    els.mTime.textContent = fmtTime(tick * TICK_MINUTES);
+    const mins = (frame && frame.sim_minutes != null) ? frame.sim_minutes : (tick * TICK_MINUTES);
+    els.playbackTime.textContent = fmtTime(mins);
+    els.mTime.textContent = fmtTime(mins);
   }
 
   function stopPlayback() {
@@ -527,25 +637,22 @@
     }
 
     // Assets
-    if (state.layers.assets && state.scenario && state.scenario.assets) {
-      const ids = state.scenario.asset_ids || [];
-      state.scenario.assets.forEach((a, idxA) => {
-        const r=a[0], c=a[1];
+    if (state.layers.assets) {
+      const assets = getAssetsForFrame(frame);
+      assets.forEach((a) => {
+        const r = a.r, c = a.c;
         const x = c * CELL_PX + CELL_PX/2;
         const y = r * CELL_PX + CELL_PX/2;
-        const burned = burn ? burn[idx(r,c)] === 2 : false;
+        const burned = a.burned !== null ? a.burned : (burn ? burn[idx(r,c)] === 2 : false);
         ctx.beginPath();
         ctx.fillStyle = burned ? '#8f6a5f' : '#7fd3d8';
         ctx.strokeStyle = '#142223';
         ctx.lineWidth = 1.5;
-        // diamond marker
         ctx.moveTo(x, y-6); ctx.lineTo(x+6, y); ctx.lineTo(x, y+6); ctx.lineTo(x-6, y); ctx.closePath();
         ctx.fill(); ctx.stroke();
-        // label
-        const label = ids[idxA] || `A${idxA+1}`;
         ctx.fillStyle = 'rgba(235,242,240,0.95)';
         ctx.font = '9px Consolas, monospace';
-        ctx.fillText(label.replace('A_',''), x+7, y-6);
+        ctx.fillText(String(a.id).replace('A_',''), x+7, y-6);
       });
     }
 
@@ -602,6 +709,779 @@
     // Selected / hover
     if (state.hoverCell) drawCellHighlight(state.hoverCell.r, state.hoverCell.c, 'rgba(255,255,255,0.35)', false);
     if (state.selectedCell) drawCellHighlight(state.selectedCell.r, state.selectedCell.c, '#ffe2a8', true);
+
+    // Non-aligned WGS-84 satellite inset overlay (never maps 1:1 onto 100 m sim cells).
+    if (state.layers.satellite) {
+      drawSatelliteInset();
+    }
+  }
+
+  // ---------- Satellite WGS-84 Canvas rendering ----------
+  const satCtx = els.satCanvas ? els.satCanvas.getContext('2d') : null;
+  function confidenceColor(conf) {
+    const c = String(conf || '').toLowerCase();
+    if (c === 'h' || c === 'high' || (Number(c) >= 80 && c !== '')) return '#ff4d6d';
+    if (c === 'n' || c === 'nominal' || (Number(c) >= 40 && c !== '')) return '#ff9f43';
+    if (c === 'l' || c === 'low' || c !== '') return '#f2d06b';
+    return '#ff7b7b';
+  }
+
+  function confidenceTagClass(conf) {
+    const c = String(conf || '').toLowerCase();
+    if (c === 'h' || c === 'high' || (Number(c) >= 80 && c !== '')) return 'tag-conf-h';
+    if (c === 'n' || c === 'nominal' || (Number(c) >= 40 && c !== '')) return 'tag-conf-n';
+    return 'tag-conf-l';
+  }
+
+  function confidenceLabel(conf) {
+    if (conf == null || conf === '') return 'n/a';
+    const c = String(conf).toLowerCase();
+    if (c === 'h') return 'HIGH (h)';
+    if (c === 'n') return 'NOMINAL (n)';
+    if (c === 'l') return 'LOW (l)';
+    return String(conf);
+  }
+
+  function markerRadius(frp, obsCount) {
+    const base = frp != null && Number.isFinite(Number(frp))
+      ? clamp(3.5 + Math.sqrt(Math.max(0, Number(frp))) * 0.7, 3.5, 11)
+      : 4.5;
+    if (obsCount > 600) return Math.min(base, 4.0);
+    if (obsCount > 250) return Math.min(base, 5.5);
+    return base;
+  }
+
+  function drawSatelliteInset() {
+    const obsList = state.satellite.observations || [];
+    const w = 248, h = 178;
+    const x0 = els.canvas.width - w - 14;
+    const y0 = els.canvas.height - h - 14;
+    const bbox = state.satellite.defaultBbox || { west: 76.45, south: 11.15, east: 76.95, north: 11.55 };
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(13, 18, 16, 0.92)';
+    ctx.strokeStyle = 'rgba(255, 77, 109, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+
+    ctx.fillStyle = '#f5dede';
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('SAT WGS-84 (UNALIGNED)', x0 + 10, y0 + 18);
+
+    const innerX = x0 + 10;
+    const innerY = y0 + 26;
+    const innerW = w - 20;
+    const innerH = h - 66;
+
+    ctx.strokeStyle = 'rgba(160, 175, 168, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(innerX + 0.5, innerY + 0.5, innerW - 1, innerH - 1);
+
+    const lonSpan = Math.max(1e-6, bbox.east - bbox.west);
+    const latSpan = Math.max(1e-6, bbox.north - bbox.south);
+    const drawCount = Math.min(obsList.length, 1500);
+    for (let i = 0; i < drawCount; i++) {
+      const obs = obsList[i];
+      const lon = Number(obs.longitude), lat = Number(obs.latitude);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      if (lon < bbox.west || lon > bbox.east || lat < bbox.south || lat > bbox.north) {
+        continue;
+      }
+      const px = innerX + ((lon - bbox.west) / lonSpan) * innerW;
+      const py = innerY + ((bbox.north - lat) / latSpan) * innerH;
+      ctx.fillStyle = confidenceColor(obs.confidence);
+      ctx.beginPath();
+      ctx.arc(px, py, obs.observation_id === state.satellite.selectedObsId ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const statusText = state.satellite.status
+      ? `${state.satellite.status.state_label} · ${obsList.length} pts`
+      : 'OFFLINE · 0 pts';
+    ctx.fillStyle = '#cfcac0';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`${bbox.west.toFixed(2)}–${bbox.east.toFixed(2)}E, ${bbox.south.toFixed(2)}–${bbox.north.toFixed(2)}N`, x0 + 10, y0 + h - 22);
+    ctx.fillStyle = '#f0ebe0';
+    ctx.fillText(statusText, x0 + 10, y0 + h - 7);
+    ctx.restore();
+  }
+
+  // ---------- Geographic satellite map: NASA GIBS imagery + NASA FIRMS hotspots ----------
+  // Projection: EPSG:4326 plate carrée (linear lon/lat), which is the native grid of the
+  // GIBS EPSG:4326 tiles. Imagery tiles and FIRMS WGS-84 points are both drawn with the same
+  // lonToX/latToY transform, so they stay aligned at every zoom/pan/date.
+  const MAP_PAD = { left: 70, right: 16, top: 40, bottom: 56 };
+  const KM_PER_DEG_LAT = 111.32;
+  const MAX_TILES_PER_VIEW = 64;
+  const TILE_CACHE_LIMIT = 300;
+
+  function mapPlot() {
+    const W = els.satCanvas.width, H = els.satCanvas.height;
+    return { x: MAP_PAD.left, y: MAP_PAD.top, w: W - MAP_PAD.left - MAP_PAD.right, h: H - MAP_PAD.top - MAP_PAD.bottom };
+  }
+
+  function fitViewToBbox(bb) {
+    const p = mapPlot();
+    const pad = 1.08;
+    return {
+      cx: (bb.west + bb.east) / 2,
+      cy: (bb.south + bb.north) / 2,
+      dpp: Math.max(((bb.east - bb.west) * pad) / p.w, ((bb.north - bb.south) * pad) / p.h),
+    };
+  }
+
+  function ensureMapView() {
+    if (!state.imagery.view) state.imagery.view = fitViewToBbox(state.satellite.defaultBbox);
+    return state.imagery.view;
+  }
+
+  function currentProduct() {
+    return state.imagery.productId ? state.imagery.productsById[state.imagery.productId] || null : null;
+  }
+
+  function minDegPerPx() {
+    const prod = currentProduct();
+    const finest = prod && prod.finest_deg_per_px ? prod.finest_deg_per_px : 0.002197265625;
+    return finest / 8; // allow up to 8x overzoom (labelled as such)
+  }
+
+  function clampView(v) {
+    v.dpp = clamp(v.dpp, minDegPerPx(), 0.08);
+    const p = mapPlot();
+    const halfH = (v.dpp * p.h) / 2;
+    v.cy = clamp(v.cy, -90 + halfH, 90 - halfH);
+    v.cx = clamp(v.cx, -180, 180);
+    return v;
+  }
+
+  function viewBounds(v, p) {
+    return {
+      west: v.cx - (v.dpp * p.w) / 2,
+      east: v.cx + (v.dpp * p.w) / 2,
+      north: v.cy + (v.dpp * p.h) / 2,
+      south: v.cy - (v.dpp * p.h) / 2,
+    };
+  }
+
+  function canvasPoint(evt) {
+    const rect = els.satCanvas.getBoundingClientRect();
+    return {
+      x: (evt.clientX - rect.left) * (els.satCanvas.width / rect.width),
+      y: (evt.clientY - rect.top) * (els.satCanvas.height / rect.height),
+    };
+  }
+
+  function pointToLonLat(pt) {
+    const v = ensureMapView(), p = mapPlot(), b = viewBounds(v, p);
+    return { lon: b.west + (pt.x - p.x) * v.dpp, lat: b.north - (pt.y - p.y) * v.dpp };
+  }
+
+  function zoomMapAt(factor, pt) {
+    const v = ensureMapView(), p = mapPlot();
+    const anchor = pt || { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+    const ll = pointToLonLat(anchor);
+    v.dpp = v.dpp * factor;
+    clampView(v);
+    v.cx = ll.lon - (anchor.x - p.x - p.w / 2) * v.dpp;
+    v.cy = ll.lat + (anchor.y - p.y - p.h / 2) * v.dpp;
+    clampView(v);
+    scheduleMapRedraw();
+  }
+
+  function panMapPx(dx, dy) {
+    const v = ensureMapView();
+    v.cx -= dx * v.dpp;
+    v.cy += dy * v.dpp;
+    clampView(v);
+    scheduleMapRedraw();
+  }
+
+  function resetMapView() {
+    state.imagery.view = fitViewToBbox(state.satellite.defaultBbox);
+    scheduleMapRedraw();
+  }
+
+  let mapRedrawPending = false;
+  function scheduleMapRedraw() {
+    if (state.mapView !== 'sat') return;
+    if (mapRedrawPending) return;
+    mapRedrawPending = true;
+    const run = () => { mapRedrawPending = false; drawSatelliteMap(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else if (typeof setTimeout === 'function') setTimeout(run, 0);
+    else run();
+  }
+
+  // ----- date availability (from GIBS capabilities Time ranges returned by the backend) -----
+  function parseIsoDay(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+  }
+  const DAY_MS = 86400000;
+  function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function rangePeriodDays(r) {
+    const m = /^P(\d+)D$/.exec(r.period || 'P1D');
+    return m ? Math.max(1, +m[1]) : 1;
+  }
+  function productHasDate(prod, day) {
+    const t = parseIsoDay(day);
+    if (!prod || !Number.isFinite(t)) return false;
+    return (prod.date_ranges || []).some(r => {
+      const s = parseIsoDay(r.start), e = parseIsoDay(r.end), p = rangePeriodDays(r);
+      return t >= s && t <= e && Math.round((t - s) / DAY_MS) % p === 0;
+    });
+  }
+  function adjacentAvailableDate(prod, day, dir) {
+    const t = parseIsoDay(day);
+    if (!prod || !Number.isFinite(t)) return null;
+    let best = null;
+    for (const r of prod.date_ranges || []) {
+      const s = parseIsoDay(r.start), e = parseIsoDay(r.end), p = rangePeriodDays(r);
+      if (dir < 0) {
+        if (s >= t) continue;
+        let c = Math.min(e, t - DAY_MS);
+        c = s + Math.floor(Math.round((c - s) / DAY_MS) / p) * p * DAY_MS;
+        if (best === null || c > best) best = c;
+      } else {
+        if (e <= t) continue;
+        let c = Math.max(s, t + DAY_MS);
+        c = s + Math.ceil(Math.round((c - s) / DAY_MS) / p) * p * DAY_MS;
+        if (c <= e && (best === null || c < best)) best = c;
+      }
+    }
+    return best === null ? null : isoDay(best);
+  }
+
+  // ----- tiles -----
+  function chooseTileMatrix(prod, dpp) {
+    const ms = prod.tile_matrices || [];
+    let chosen = ms[0];
+    for (const m of ms) { chosen = m; if (m.deg_per_px <= dpp) break; }
+    return chosen;
+  }
+
+  function tileKey(pid, day, z, r, c) { return `${pid}|${day}|${z}|${r}|${c}`; }
+
+  function decodeTileBlob(blob) {
+    if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(blob);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+      img.src = url;
+    });
+  }
+
+  function evictTiles() {
+    const tiles = state.imagery.tiles;
+    while (tiles.size > TILE_CACHE_LIMIT) {
+      const oldestKey = tiles.keys().next().value;
+      const t = tiles.get(oldestKey);
+      if (t && t.img && typeof t.img.close === 'function') t.img.close();
+      tiles.delete(oldestKey);
+    }
+  }
+
+  function requestTile(pid, day, z, r, c) {
+    const key = tileKey(pid, day, z, r, c);
+    const tiles = state.imagery.tiles;
+    const existing = tiles.get(key);
+    if (existing) {
+      // refresh LRU position
+      tiles.delete(key); tiles.set(key, existing);
+      return existing;
+    }
+    const t = { key, z, r, c, status: 'loading', img: null, cache: null, fetchedAt: null, error: null, httpStatus: null };
+    tiles.set(key, t);
+    evictTiles();
+    const url = `${state.api.base}/api/satellite/imagery/tiles/${encodeURIComponent(pid)}/${day}/${z}/${r}/${c}`;
+    fetch(url, { headers: { 'Accept': 'image/*' } }).then(async (res) => {
+      t.httpStatus = res.status;
+      if (!res.ok) {
+        let detail = null;
+        try { detail = JSON.parse(await res.text()); } catch (_) { /* non-JSON */ }
+        t.status = res.status === 404 ? 'missing' : 'error';
+        t.error = (detail && detail.detail) || `HTTP ${res.status}`;
+        return;
+      }
+      const ctype = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+      if (!ctype.startsWith('image/')) { t.status = 'error'; t.error = `Unexpected content-type ${ctype || 'none'}`; return; }
+      t.cache = res.headers.get('X-Imagery-Cache');
+      t.fetchedAt = res.headers.get('X-Imagery-Fetched-At');
+      t.img = await decodeTileBlob(await res.blob());
+      t.status = 'ok';
+    }).catch((err) => {
+      t.status = 'error';
+      t.error = err && err.message ? err.message : 'network error';
+    }).finally(() => {
+      state.imagery.pixelStats = null;
+      scheduleMapRedraw();
+    });
+    return t;
+  }
+
+  // Draw a coarser already-loaded tile of the SAME product and date as a placeholder.
+  function drawParentFallback(prod, day, m, r, c, rect) {
+    const ms = prod.tile_matrices;
+    const idx0 = ms.findIndex(x => x.level === m.level);
+    for (let up = 1; up <= 3 && idx0 - up >= 0; up++) {
+      const pm = ms[idx0 - up];
+      const tileWest = m.top_left_lon + c * m.tile_span_deg;
+      const tileNorth = m.top_left_lat - r * m.tile_span_deg;
+      const pc = Math.floor((tileWest - pm.top_left_lon) / pm.tile_span_deg + 1e-9);
+      const pr = Math.floor((pm.top_left_lat - tileNorth) / pm.tile_span_deg + 1e-9);
+      const pt = state.imagery.tiles.get(tileKey(prod.id, day, pm.level, pr, pc));
+      if (!pt || pt.status !== 'ok' || !pt.img) continue;
+      const pxPerDeg = pm.tile_width / pm.tile_span_deg;
+      const sx = (tileWest - (pm.top_left_lon + pc * pm.tile_span_deg)) * pxPerDeg;
+      const sy = ((pm.top_left_lat - pr * pm.tile_span_deg) - tileNorth) * pxPerDeg;
+      const sw = m.tile_span_deg * pxPerDeg;
+      satCtx.drawImage(pt.img, sx, sy, sw, sw, rect.x, rect.y, rect.s, rect.s);
+      return true;
+    }
+    return false;
+  }
+
+  function drawImageryTiles(v, p, b) {
+    const im = state.imagery;
+    const prod = currentProduct();
+    const summary = { total: 0, ok: 0, loading: 0, missing: 0, error: 0, stale: 0, level: null, overzoom: false, errors: [], fetchedAt: [] };
+    im.lastSummary = summary;
+    if (!state.layers.imagery || !prod || !im.date || !state.api.available) return summary;
+    const m = chooseTileMatrix(prod, v.dpp);
+    if (!m) return summary;
+    summary.level = m.level;
+    summary.levelDegPerPx = m.deg_per_px;
+    summary.overzoom = v.dpp < m.deg_per_px * 0.999;
+    const span = m.tile_span_deg;
+    const c0 = clamp(Math.floor((b.west - m.top_left_lon) / span), 0, m.matrix_width - 1);
+    const c1 = clamp(Math.floor((b.east - m.top_left_lon) / span - 1e-9), 0, m.matrix_width - 1);
+    const r0 = clamp(Math.floor((m.top_left_lat - b.north) / span), 0, m.matrix_height - 1);
+    const r1 = clamp(Math.floor((m.top_left_lat - b.south) / span - 1e-9), 0, m.matrix_height - 1);
+    if ((c1 - c0 + 1) * (r1 - r0 + 1) > MAX_TILES_PER_VIEW) return summary;
+    const sizePx = span / v.dpp;
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        summary.total++;
+        const t = requestTile(prod.id, im.date, m.level, r, c);
+        const rect = {
+          x: p.x + (m.top_left_lon + c * span - b.west) / v.dpp,
+          y: p.y + (b.north - (m.top_left_lat - r * span)) / v.dpp,
+          s: sizePx,
+        };
+        if (t.status === 'ok' && t.img) {
+          satCtx.drawImage(t.img, rect.x, rect.y, rect.s, rect.s);
+          summary.ok++;
+          if (t.cache === 'stale') summary.stale++;
+          if (t.fetchedAt) summary.fetchedAt.push(t.fetchedAt);
+        } else {
+          if (t.status === 'loading') { summary.loading++; drawParentFallback(prod, im.date, m, r, c, rect); }
+          else if (t.status === 'missing') { summary.missing++; summary.errors.push(t.error); }
+          else { summary.error++; summary.errors.push(t.error); }
+        }
+      }
+    }
+    return summary;
+  }
+
+  // Measure the actually rendered imagery pixels inside the plot (before overlays are drawn).
+  function measureRenderedImagery(p, summary) {
+    const im = state.imagery;
+    if (!summary.total || summary.loading || typeof satCtx.getImageData !== 'function') return;
+    const v = im.view;
+    const statsKey = `${im.productId}|${im.date}|${v.cx.toFixed(5)}|${v.cy.toFixed(5)}|${v.dpp.toExponential(4)}|${summary.ok}`;
+    if (im.pixelStats && im.pixelStats.key === statsKey) return;
+    let data;
+    try { data = satCtx.getImageData(p.x, p.y, p.w, p.h).data; } catch (_) { return; }
+    let n = 0, valid = 0, sr = 0, sg = 0, sb = 0;
+    for (let i = 0; i < data.length; i += 4 * 7) {
+      const r = data[i], g = data[i + 1], b2 = data[i + 2];
+      n++;
+      // GIBS Corrected Reflectance renders "no data" (not yet observed / outside swath) as black.
+      if (r + g + b2 > 24) { valid++; sr += r; sg += g; sb += b2; }
+    }
+    im.pixelStats = {
+      key: statsKey,
+      sampled: n,
+      validFraction: n ? valid / n : 0,
+      meanRgb: valid ? [Math.round(sr / valid), Math.round(sg / valid), Math.round(sb / valid)] : null,
+    };
+  }
+
+  function niceStep(span, target) {
+    const steps = [20, 10, 5, 2, 1, 0.5, 0.25, 0.1, 0.05, 0.02, 0.01, 0.005];
+    for (const s of steps) if (span / s >= target) return s;
+    return steps[steps.length - 1];
+  }
+
+  function fmtCoord(val, pos, neg, step) {
+    const d = step >= 1 ? 0 : (step >= 0.1 ? 1 : (step >= 0.01 ? 2 : 3));
+    return `${Math.abs(val).toFixed(d)}°${val >= 0 ? pos : neg}`;
+  }
+
+  function visibleHotspots() {
+    const list = state.satellite.observations || [];
+    if (state.imagery.matchDate && state.imagery.date) {
+      return list.filter(o => (o.acq_date || String(o.acq_timestamp_utc || '').slice(0, 10)) === state.imagery.date);
+    }
+    return list;
+  }
+
+  function drawSatelliteMap() {
+    if (!satCtx || !els.satCanvas) return;
+    const W = els.satCanvas.width, H = els.satCanvas.height;
+    const p = mapPlot();
+    const v = clampView(ensureMapView());
+    const b = viewBounds(v, p);
+    const lonToX = lon => p.x + (lon - b.west) / v.dpp;
+    const latToY = lat => p.y + (b.north - lat) / v.dpp;
+    const im = state.imagery;
+
+    satCtx.clearRect(0, 0, W, H);
+    satCtx.fillStyle = '#0f1412';
+    satCtx.fillRect(0, 0, W, H);
+    satCtx.fillStyle = '#05070a';
+    satCtx.fillRect(p.x, p.y, p.w, p.h);
+
+    satCtx.save();
+    if (typeof satCtx.rect === 'function' && typeof satCtx.clip === 'function') {
+      satCtx.beginPath();
+      satCtx.rect(p.x, p.y, p.w, p.h);
+      satCtx.clip();
+    }
+
+    // 1) Real satellite imagery (NASA GIBS)
+    const summary = drawImageryTiles(v, p, b);
+    measureRenderedImagery(p, summary);
+
+    // 2) Graticule
+    const step = niceStep(b.east - b.west, 4);
+    satCtx.strokeStyle = 'rgba(220, 230, 225, 0.22)';
+    satCtx.lineWidth = 1;
+    satCtx.font = '12px Consolas, monospace';
+    const lonLabels = [], latLabels = [];
+    for (let lon = Math.ceil(b.west / step) * step; lon <= b.east; lon += step) {
+      const x = lonToX(lon);
+      satCtx.beginPath(); satCtx.moveTo(x + 0.5, p.y); satCtx.lineTo(x + 0.5, p.y + p.h); satCtx.stroke();
+      lonLabels.push([x, lon]);
+    }
+    for (let lat = Math.ceil(b.south / step) * step; lat <= b.north; lat += step) {
+      const y = latToY(lat);
+      satCtx.beginPath(); satCtx.moveTo(p.x, y + 0.5); satCtx.lineTo(p.x + p.w, y + 0.5); satCtx.stroke();
+      latLabels.push([y, lat]);
+    }
+
+    // 3) Monitored bounding box
+    const def = state.satellite.defaultBbox;
+    const bx1 = lonToX(def.west), bx2 = lonToX(def.east), by1 = latToY(def.north), by2 = latToY(def.south);
+    satCtx.strokeStyle = 'rgba(255, 196, 120, 0.95)';
+    satCtx.setLineDash([8, 5]);
+    satCtx.lineWidth = 2;
+    satCtx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+    satCtx.setLineDash([]);
+    satCtx.fillStyle = '#ffd9a8';
+    satCtx.font = 'bold 12px Consolas, monospace';
+    satCtx.textAlign = 'left';
+    satCtx.fillText('Monitored region (Nilgiris bbox)', bx1 + 6, by1 - 6);
+
+    // 4) FIRMS hotspots at their original WGS-84 coordinates
+    const projected = [];
+    const obsList = visibleHotspots();
+    const count = obsList.length;
+    if (state.layers.satellite) {
+      for (const obs of obsList) {
+        const lon = Number(obs.longitude), lat = Number(obs.latitude);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        const x = lonToX(lon), y = latToY(lat);
+        const col = confidenceColor(obs.confidence);
+        // Detection pixel footprint: scan (along-scan, ~E-W) x track (along-track, ~N-S) in km.
+        const scanKm = Number(obs.scan) > 0 ? Number(obs.scan) : 0.375;
+        const trackKm = Number(obs.track) > 0 ? Number(obs.track) : 0.375;
+        const fw = (scanKm / (KM_PER_DEG_LAT * Math.cos(lat * Math.PI / 180))) / v.dpp;
+        const fh = (trackKm / KM_PER_DEG_LAT) / v.dpp;
+        if (fw >= 5) {
+          satCtx.strokeStyle = col;
+          satCtx.lineWidth = 1.5;
+          satCtx.strokeRect(x - fw / 2, y - fh / 2, fw, fh);
+        }
+        const r = fw >= 5 ? 3 : markerRadius(obs.frp, count);
+        projected.push({ x, y, r: Math.max(r, fw / 2), obs });
+        const isSel = obs.observation_id === state.satellite.selectedObsId;
+        const isHov = obs.observation_id === state.satellite.hoverObsId;
+        if (isSel || isHov) {
+          satCtx.beginPath();
+          satCtx.strokeStyle = isSel ? '#ffe2a8' : 'rgba(255,255,255,0.85)';
+          satCtx.lineWidth = isSel ? 3 : 2;
+          satCtx.arc(x, y, Math.max(r, fw / 2) + 6, 0, Math.PI * 2);
+          satCtx.stroke();
+        }
+        satCtx.beginPath();
+        satCtx.fillStyle = col;
+        satCtx.arc(x, y, r, 0, Math.PI * 2);
+        satCtx.fill();
+        satCtx.strokeStyle = '#181012';
+        satCtx.lineWidth = 1;
+        satCtx.stroke();
+      }
+    }
+    state.satellite.projectedPoints = projected;
+
+    // 5) In-map status messages (imagery / hotspot empty & error states)
+    const notes = [];
+    if (!state.api.available) notes.push('Backend API offline — no satellite imagery or detections available.');
+    else if (!state.layers.imagery) notes.push('Imagery layer is off.');
+    else if (im.error) notes.push(`Imagery unavailable: ${im.error}`);
+    else if (!currentProduct()) notes.push(im.loading ? 'Loading NASA GIBS product catalog…' : 'No imagery product available.');
+    else if (summary.total && summary.missing + summary.error === summary.total) {
+      notes.push(`NASA GIBS returned no tiles for ${im.date}: ${summary.errors[0] || 'unavailable'}`);
+    } else if (summary.total && (summary.missing + summary.error) > 0) {
+      notes.push(`${summary.missing + summary.error} of ${summary.total} imagery tiles failed to load.`);
+    }
+    if (state.layers.satellite && state.api.available && count === 0) {
+      notes.push(im.matchDate
+        ? `No stored FIRMS detections acquired on ${im.date || '—'} (UTC) in the current filter.`
+        : 'No stored FIRMS detections in the current filter window.');
+    }
+    if (notes.length) {
+      satCtx.font = '13px Segoe UI, sans-serif';
+      satCtx.textAlign = 'left';
+      let ny = p.y + 10;
+      for (const n of notes) {
+        const w = Math.min(p.w - 20, (typeof satCtx.measureText === 'function' ? satCtx.measureText(n).width : n.length * 7) + 16);
+        satCtx.fillStyle = 'rgba(12, 16, 14, 0.82)';
+        satCtx.fillRect(p.x + 10, ny, w, 22);
+        satCtx.fillStyle = '#f1e6cf';
+        satCtx.fillText(n, p.x + 18, ny + 15);
+        ny += 26;
+      }
+    }
+
+    // 6) Scale bar (E-W distance at view centre latitude)
+    const kmPerPx = v.dpp * KM_PER_DEG_LAT * Math.cos(v.cy * Math.PI / 180);
+    const targetKm = kmPerPx * 140;
+    const kmSteps = [500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+    const scaleKm = kmSteps.find(s => s <= targetKm) || 0.1;
+    const barPx = scaleKm / kmPerPx;
+    const sx = p.x + p.w - barPx - 16, sy = p.y + p.h - 16;
+    satCtx.fillStyle = 'rgba(12,16,14,0.75)';
+    satCtx.fillRect(sx - 8, sy - 22, barPx + 16, 30);
+    satCtx.strokeStyle = '#ece8df';
+    satCtx.lineWidth = 2.5;
+    satCtx.beginPath();
+    satCtx.moveTo(sx, sy); satCtx.lineTo(sx + barPx, sy);
+    satCtx.moveTo(sx, sy - 5); satCtx.lineTo(sx, sy + 5);
+    satCtx.moveTo(sx + barPx, sy - 5); satCtx.lineTo(sx + barPx, sy + 5);
+    satCtx.stroke();
+    satCtx.fillStyle = '#ece8df';
+    satCtx.font = 'bold 12px Consolas, monospace';
+    satCtx.fillText(`${scaleKm} km`, sx, sy - 8);
+
+    satCtx.restore();
+
+    // Frame + axis labels (outside clip)
+    satCtx.strokeStyle = '#536059';
+    satCtx.lineWidth = 1.5;
+    satCtx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+    satCtx.fillStyle = '#c4c9c3';
+    satCtx.font = '12px Consolas, monospace';
+    satCtx.textAlign = 'center';
+    for (const [x, lon] of lonLabels) satCtx.fillText(fmtCoord(lon, 'E', 'W', step), x, p.y + p.h + 16);
+    satCtx.textAlign = 'right';
+    for (const [y, lat] of latLabels) satCtx.fillText(fmtCoord(lat, 'N', 'S', step), p.x - 6, y + 4);
+
+    // Title / attribution: what is real imagery vs detections vs simulation.
+    const prod = currentProduct();
+    satCtx.textAlign = 'left';
+    satCtx.fillStyle = '#f2ede4';
+    satCtx.font = 'bold 13px Consolas, monospace';
+    const title = prod && state.layers.imagery
+      ? `NASA GIBS imagery: ${prod.name} · ${im.date} (UTC day)`
+      : 'NASA GIBS imagery: off / unavailable';
+    satCtx.fillText(title, p.x, 16);
+    satCtx.fillStyle = '#b4bbb5';
+    satCtx.font = '12px Consolas, monospace';
+    satCtx.fillText(`NASA FIRMS hotspots: ${count} shown · simulated fire not shown (sim grid not georeferenced)`, p.x, 32);
+
+    const items = [['High', '#ff4d6d'], ['Nominal', '#ff9f43'], ['Low', '#f2d06b']];
+    let cx = p.x + 150;
+    const ly = H - 20;
+    satCtx.font = '12px Consolas, monospace';
+    satCtx.fillStyle = '#a6a39a';
+    satCtx.fillText('Confidence:', cx, ly + 4);
+    cx += 90;
+    for (const [label, color] of items) {
+      satCtx.fillStyle = color;
+      satCtx.beginPath(); satCtx.arc(cx + 5, ly, 5, 0, Math.PI * 2); satCtx.fill();
+      satCtx.fillStyle = '#ece8df';
+      satCtx.fillText(label, cx + 14, ly + 4);
+      cx += 76;
+    }
+    satCtx.fillStyle = '#a6a39a';
+    satCtx.fillText('□ scan×track pixel', cx + 4, ly + 4);
+    satCtx.textAlign = 'start';
+    satCtx.textBaseline = 'alphabetic';
+
+    publishMapDebugState(summary, b);
+    renderImageryMeta();
+  }
+
+  // Expose what is actually drawn as data attributes (used by browser verification).
+  function publishMapDebugState(summary, b) {
+    const ds = els.satCanvas.dataset;
+    if (!ds) return;
+    const st = state.imagery.pixelStats;
+    ds.imageryProduct = state.imagery.productId || '';
+    ds.imageryDate = state.imagery.date || '';
+    ds.tilesTotal = String(summary.total);
+    ds.tilesOk = String(summary.ok);
+    ds.tilesLoading = String(summary.loading);
+    ds.tilesMissing = String(summary.missing);
+    ds.tilesError = String(summary.error);
+    ds.tileLevel = summary.level == null ? '' : String(summary.level);
+    ds.viewBounds = [b.west, b.south, b.east, b.north].map(x => x.toFixed(5)).join(',');
+    ds.validPixelFraction = st ? st.validFraction.toFixed(4) : '';
+    ds.meanRgb = st && st.meanRgb ? st.meanRgb.join(',') : '';
+    ds.hotspotsDrawn = String((state.satellite.projectedPoints || []).length);
+  }
+
+  function renderImageryMeta() {
+    if (!els.imageryMeta) return;
+    const im = state.imagery;
+    const prod = currentProduct();
+    if (!state.api.available) {
+      els.imageryMeta.textContent = 'Imagery unavailable: backend API offline.';
+      if (els.imageryPill) setPill(els.imageryPill, 'IMAGERY: OFFLINE', 'pill-danger');
+      return;
+    }
+    if (im.error && !prod) {
+      els.imageryMeta.textContent = `NASA GIBS imagery unavailable: ${im.error}`;
+      if (els.imageryPill) setPill(els.imageryPill, 'IMAGERY: UNAVAILABLE', 'pill-danger');
+      return;
+    }
+    if (!prod) {
+      els.imageryMeta.textContent = im.loading ? 'Loading NASA GIBS capabilities (first load can take ~20 s)…' : 'No imagery product selected.';
+      if (els.imageryPill) setPill(els.imageryPill, 'IMAGERY: LOADING', 'pill-neutral');
+      return;
+    }
+    const s = im.lastSummary || {};
+    const todayMs = Date.now();
+    const ageDays = Math.floor((todayMs - parseIsoDay(im.date)) / DAY_MS);
+    const isLatest = im.date === prod.latest_date;
+    const ageText = isLatest
+      ? `latest date GIBS lists for this product, ${ageDays} d old`
+      : `archive date, ${ageDays} d old (latest available ${prod.latest_date})`;
+    const mPerPx = s.levelDegPerPx ? Math.round(s.levelDegPerPx * KM_PER_DEG_LAT * 1000) : null;
+    const parts = [
+      `${prod.name} — ${prod.platform} ${prod.instrument}, bands ${prod.bands}`,
+      prod.sensor_resolution,
+      `Date ${im.date} (UTC data-day composite; ${ageText})`,
+      s.total ? `Tiles ${s.ok}/${s.total} loaded${s.loading ? `, ${s.loading} loading` : ''}${s.missing ? `, ${s.missing} missing` : ''}${s.error ? `, ${s.error} failed` : ''}${s.stale ? `, ${s.stale} served from stale cache` : ''}` : '',
+      s.level != null ? `GIBS level ${s.level} (~${mPerPx} m/px)${s.overzoom ? ' — overzoomed beyond native tile resolution' : ''}` : '',
+      im.pixelStats ? `Non-black (observed) pixels in view: ${(im.pixelStats.validFraction * 100).toFixed(1)}%` : '',
+    ].filter(Boolean);
+    let msg = parts.join(' · ');
+    if (im.notice) msg = `${im.notice} ${msg}`;
+    els.imageryMeta.textContent = msg;
+    if (els.imageryPill) {
+      const failed = s.total && s.missing + s.error === s.total;
+      if (failed) setPill(els.imageryPill, `IMAGERY: NO TILES ${im.date}`, 'pill-danger');
+      else if (isLatest && ageDays <= 2) setPill(els.imageryPill, `IMAGERY: ${im.date} (LATEST)`, 'pill-ok');
+      else if (isLatest) setPill(els.imageryPill, `IMAGERY: ${im.date} (LATEST, ${ageDays} D OLD)`, 'pill-warn');
+      else setPill(els.imageryPill, `IMAGERY: ${im.date} (ARCHIVE)`, 'pill-neutral');
+    }
+  }
+
+  function syncImageryControls() {
+    const im = state.imagery;
+    const prod = currentProduct();
+    if (els.imgProductSelect && prod) els.imgProductSelect.value = prod.id;
+    if (els.imgDateInput) {
+      els.imgDateInput.value = im.date || '';
+      if (prod) {
+        els.imgDateInput.min = prod.earliest_date || '';
+        els.imgDateInput.max = prod.latest_date || '';
+      }
+      els.imgDateInput.disabled = !prod;
+    }
+    if (els.btnImgPrev) els.btnImgPrev.disabled = !prod || !adjacentAvailableDate(prod, im.date, -1);
+    if (els.btnImgNext) els.btnImgNext.disabled = !prod || !adjacentAvailableDate(prod, im.date, +1);
+    if (els.btnImgLatest) els.btnImgLatest.disabled = !prod || im.date === prod.latest_date;
+    if (els.imgProductSelect) els.imgProductSelect.disabled = !im.products.length;
+  }
+
+  function setImageryDate(day, notice) {
+    const prod = currentProduct();
+    if (!prod) return false;
+    if (day && day === state.imagery.date && !notice) return true; // no-op: keep any current warning visible
+    if (!productHasDate(prod, day)) {
+      state.imagery.notice = `No ${prod.name} imagery for ${day || '(invalid date)'} — GIBS lists no data that day (gap or outside ${prod.earliest_date} to ${prod.latest_date}). Still showing ${state.imagery.date}.`;
+      syncImageryControls();
+      renderImageryMeta();
+      return false;
+    }
+    state.imagery.date = day;
+    state.imagery.notice = notice || null;
+    state.imagery.pixelStats = null;
+    syncImageryControls();
+    scheduleMapRedraw();
+    if (state.imagery.matchDate) { renderSatelliteList(); }
+    return true;
+  }
+
+  function setImageryProduct(pid) {
+    const prod = state.imagery.productsById[pid];
+    if (!prod || !prod.available) return;
+    const prevDate = state.imagery.date;
+    state.imagery.productId = pid;
+    state.imagery.pixelStats = null;
+    if (prevDate && productHasDate(prod, prevDate)) {
+      state.imagery.notice = null;
+      syncImageryControls();
+      scheduleMapRedraw();
+    } else {
+      state.imagery.date = null;
+      setImageryDate(prod.latest_date, prevDate
+        ? `${prevDate} is not available for ${prod.name}; switched to its latest available date ${prod.latest_date}.`
+        : null);
+    }
+  }
+
+  async function loadImageryProducts() {
+    const im = state.imagery;
+    if (!state.api.available) { renderImageryMeta(); return; }
+    im.loading = true;
+    im.error = null;
+    renderImageryMeta();
+    try {
+      const data = await fetchJson(`${state.api.base}/api/satellite/imagery/products`, { method: 'GET' });
+      im.capabilities = data.capabilities || null;
+      im.products = data.products || [];
+      im.productsById = {};
+      for (const p of im.products) im.productsById[p.id] = p;
+      if (els.imgProductSelect) {
+        els.imgProductSelect.innerHTML = im.products.map(p => {
+          const label = p.available
+            ? `${p.name} (${p.composite === 'true_color' ? 'true colour' : 'false colour'}, to ${p.latest_date})`
+            : `${p.name} — unavailable`;
+          return `<option value="${escapeHtml(p.id)}"${p.available ? '' : ' disabled'}>${escapeHtml(label)}</option>`;
+        }).join('');
+      }
+      if (data.capabilities && data.capabilities.stale) {
+        im.notice = `GIBS capabilities could not be refreshed (${data.capabilities.last_error || 'error'}); using copy fetched ${data.capabilities.fetched_at}.`;
+      }
+      if (data.default_product) setImageryProduct(data.default_product);
+      else im.error = 'No catalog product is listed in the live GIBS capabilities.';
+    } catch (err) {
+      im.error = (err.data && err.data.detail) || err.message;
+    } finally {
+      im.loading = false;
+      syncImageryControls();
+      renderImageryMeta();
+      scheduleMapRedraw();
+    }
   }
 
   function drawCellHighlight(r,c,color,thick) {
@@ -633,7 +1513,9 @@
   function renderMetrics(frame) {
     const m = frame ? frame.metrics : null;
     const sc = state.scenario;
-    const totalAssets = (sc && sc.assets) ? sc.assets.length : 0;
+    const totalAssets = (frame && Array.isArray(frame.assets))
+      ? frame.assets.length
+      : ((sc && sc.assets) ? sc.assets.length : 0);
     const burnedCells = m ? m.burned_cells : 0;
     const burnedHa = m ? m.burned_area_ha : 0;
     const active = m ? m.active_cells : 0;
@@ -690,7 +1572,7 @@
     const isFb = fb ? !!fb[i] : false;
 
     // Asset / units at or near cell
-    const assets = (state.scenario?.assets || []).map((a, ix) => ({ r:a[0], c:a[1], id:(state.scenario.asset_ids||[])[ix] || `A${ix+1}` }));
+    const assets = getAssetsForFrame(frame);
     const assetHere = assets.find(a => a.r===r && a.c===c);
     const unitsHere = (frame.units || []).filter(u => u.row===r && u.col===c);
     const unitsNear = (frame.units || []).filter(u => Math.abs(u.row-r)+Math.abs(u.col-c) <= 2 && !(u.row===r && u.col===c));
@@ -714,11 +1596,327 @@
     els.inspectBody.innerHTML = rows.join('');
   }
 
+  function renderObservationInspection(obs) {
+    if (!obs) return;
+    const rows = [
+      `<div class="kv"><span class="k">Source dataset</span><span class="v">${escapeHtml(obs.source_dataset || 'n/a')}</span></div>`,
+      `<div class="kv"><span class="k">Satellite / Inst</span><span class="v">${escapeHtml(obs.satellite || 'n/a')} / ${escapeHtml(obs.instrument || 'VIIRS')}</span></div>`,
+      `<div class="kv"><span class="k">Acquisition UTC</span><span class="v">${escapeHtml(obs.acq_timestamp_utc || 'n/a')}</span></div>`,
+      `<div class="kv"><span class="k">Coordinates</span><span class="v">${Number(obs.latitude).toFixed(5)}°, ${Number(obs.longitude).toFixed(5)}°</span></div>`,
+      `<div class="kv"><span class="k">Confidence</span><span class="v"><span class="tag ${confidenceTagClass(obs.confidence)}">${escapeHtml(confidenceLabel(obs.confidence))}</span></span></div>`,
+      `<div class="kv"><span class="k">FRP</span><span class="v">${obs.frp != null ? Number(obs.frp).toFixed(2) + ' MW' : 'n/a'}</span></div>`,
+      `<div class="kv"><span class="k">Brightness (TI4/canon)</span><span class="v">${obs.brightness != null ? Number(obs.brightness).toFixed(2) + ' K' : 'n/a'}</span></div>`,
+      `<div class="kv"><span class="k">Bright TI5</span><span class="v">${obs.bright_ti5 != null ? Number(obs.bright_ti5).toFixed(2) + ' K' : 'n/a'}</span></div>`,
+      `<div class="kv"><span class="k">Scan / Track</span><span class="v">${obs.scan != null ? Number(obs.scan).toFixed(2) : 'n/a'} / ${obs.track != null ? Number(obs.track).toFixed(2) : 'n/a'} km</span></div>`,
+      `<div class="kv"><span class="k">Day / Night</span><span class="v">${escapeHtml(obs.daynight || 'n/a')}</span></div>`,
+      `<div class="kv"><span class="k">Version</span><span class="v">${escapeHtml(obs.version || 'n/a')}</span></div>`,
+      `<div class="kv"><span class="k">Location meaning</span><span class="v">Pixel centre; true fire may be anywhere in the ${obs.scan != null ? Number(obs.scan).toFixed(2) : '~0.38'} × ${obs.track != null ? Number(obs.track).toFixed(2) : '~0.38'} km pixel</span></div>`,
+      `<div class="kv"><span class="k">Ingested (UTC)</span><span class="v">${escapeHtml(obs.ingested_at || 'n/a')}</span></div>`,
+      `<div class="kv"><span class="k">Obs ID</span><span class="v" style="font-size:9px">${escapeHtml(obs.observation_id || '')}</span></div>`,
+    ];
+    els.inspectCoord.textContent = `${obs.instrument || 'FIRMS'} · ${Number(obs.latitude).toFixed(4)}°N, ${Number(obs.longitude).toFixed(4)}°E`;
+    els.inspectBody.innerHTML = rows.join('');
+  }
+
   function renderCurrentFrame() {
     const frame = currentFrame();
     renderMetrics(frame);
-    draw();
-    renderInspection(frame);
+    if (state.mapView === 'sat') {
+      drawSatelliteMap();
+      const selObs = state.satellite.observations.find(o => o.observation_id === state.satellite.selectedObsId);
+      if (selObs) {
+        renderObservationInspection(selObs);
+      } else {
+        els.inspectCoord.textContent = 'No hotspot selected';
+        els.inspectBody.innerHTML = '<p class="inspect-empty">Click a satellite hotspot marker on the WGS-84 map or select a row from Recent Detections to inspect timestamp, satellite, confidence, FRP, brightness, and source.</p>';
+      }
+    } else {
+      draw();
+      renderInspection(frame);
+    }
+  }
+
+  function setMapView(mode) {
+    state.mapView = mode === 'sat' ? 'sat' : 'sim';
+    const isSat = state.mapView === 'sat';
+    if (els.btnViewSim) {
+      els.btnViewSim.classList.toggle('active', !isSat);
+      els.btnViewSim.setAttribute('aria-selected', String(!isSat));
+    }
+    if (els.btnViewSat) {
+      els.btnViewSat.classList.toggle('active', isSat);
+      els.btnViewSat.setAttribute('aria-selected', String(isSat));
+    }
+    if (els.canvas) els.canvas.hidden = isSat;
+    if (els.satCanvas) els.satCanvas.hidden = !isSat;
+    if (els.imageryBar) els.imageryBar.hidden = !isSat;
+    if (els.imageryMeta) els.imageryMeta.hidden = !isSat;
+    if (els.imageryPill) els.imageryPill.hidden = !isSat;
+    if (els.mapSubtitle) {
+      els.mapSubtitle.textContent = isSat
+        ? 'NASA GIBS imagery + NASA FIRMS hotspots · WGS-84 / EPSG:4326 · drag to pan, wheel to zoom, click a hotspot'
+        : '64×64 grid · 100 m cells · click a cell to inspect';
+    }
+    if (els.hoverOverlay) {
+      els.hoverOverlay.textContent = isSat ? 'Hover a hotspot' : 'Hover a cell';
+    }
+    renderCurrentFrame();
+  }
+
+  // ---------- Satellite Intelligence API integration ----------
+  function satPillClass(st) {
+    if (!st) return 'pill-warn';
+    switch (st.state) {
+      case 'recent': return 'pill-sat-live';
+      case 'auth_error': return 'pill-danger';
+      case 'delayed': return 'pill-warn';
+      case 'stale': return 'pill-warn';
+      case 'no_data': return 'pill-neutral';
+      case 'offline': return 'pill-danger';
+      case 'not_configured': return 'pill-muted';
+      default: return 'pill-muted';
+    }
+  }
+
+  function fmtAgeMinutes(mins) {
+    if (mins == null || !Number.isFinite(Number(mins))) return '—';
+    const m = Math.round(Number(mins));
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return `${h}h ${rem}m ago`;
+  }
+
+  function fmtShortUtc(iso) {
+    if (!iso) return 'None';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  }
+
+  function renderSatellitePanel() {
+    const st = state.satellite.status;
+    if (!els.satPanelPill) return;
+
+    if (!state.api.available) {
+      setPill(els.satStatusPill, 'SAT: OFFLINE', 'pill-danger');
+      setPill(els.satPanelPill, 'OFFLINE', 'pill-danger');
+      els.satReachable.textContent = 'No (API offline)';
+      els.satLastFetch.textContent = 'Unavailable';
+      els.satLatestObs.textContent = 'Unavailable';
+      els.satFreshness.textContent = 'OFFLINE';
+      els.satCount.textContent = '0';
+      els.satMessage.textContent = 'Backend API offline. Satellite observations are not simulated locally.';
+      els.satMessage.style.color = '#f2c2b8';
+      els.btnSatRefresh.disabled = true;
+      renderSatelliteList();
+      return;
+    }
+
+    els.btnSatRefresh.disabled = state.satellite.refreshing || (st && !st.api_configured);
+    if (!st) {
+      setPill(els.satStatusPill, 'SAT: CHECKING', 'pill-neutral');
+      setPill(els.satPanelPill, 'CHECKING', 'pill-neutral');
+      return;
+    }
+
+    const pClass = satPillClass(st);
+    setPill(els.satStatusPill, `SAT: ${st.state_label}`, pClass);
+    setPill(els.satPanelPill, st.state_label, pClass);
+
+    els.satReachable.textContent = st.provider_reachable === true
+      ? 'Yes'
+      : (st.provider_reachable === false ? 'No' : 'Unchecked');
+    const lastSuccess = st.last_successful_ingestion;
+    els.satLastFetch.textContent = lastSuccess
+      ? `${fmtShortUtc(lastSuccess.finished_at)} (${fmtAgeMinutes(st.last_fetch_age_minutes)})`
+      : 'Never';
+    els.satLatestObs.textContent = st.latest_observation_utc
+      ? `${fmtShortUtc(st.latest_observation_utc)} (${fmtAgeMinutes(st.observation_age_minutes)})`
+      : 'None';
+    els.satFreshness.textContent = (st.state === 'offline' && st.observation_count > 0)
+      ? `CACHED (${String(st.observation_freshness || 'unknown').toUpperCase()})`
+      : (st.observation_freshness ? st.observation_freshness.toUpperCase() : '—');
+    els.satCount.textContent = `${st.observation_count_in_bbox} in bbox / ${st.observation_count} total`;
+
+    const bb = st.default_bbox || state.satellite.defaultBbox;
+    els.satBbox.textContent = `${bb.west.toFixed(2)}–${bb.east.toFixed(2)}E, ${bb.south.toFixed(2)}–${bb.north.toFixed(2)}N`;
+
+    if (state.satellite.error) {
+      els.satMessage.textContent = state.satellite.error;
+      els.satMessage.style.color = '#f2c2b8';
+    } else if (!st.api_configured) {
+      els.satMessage.textContent = 'Set NASA_FIRMS_MAP_KEY on the backend server and restart to enable live FIRMS ingestion.';
+      els.satMessage.style.color = '#e8d7b3';
+    } else if (st.state === 'auth_error') {
+      els.satMessage.textContent = `NASA FIRMS rejected the configured MAP_KEY. Fix NASA_FIRMS_MAP_KEY on the server. ${st.error || ''}`;
+      els.satMessage.style.color = '#f2c2b8';
+    } else if (st.state === 'offline' && st.observation_count > 0) {
+      els.satMessage.textContent = `NASA FIRMS unreachable (showing cached ${String(st.observation_freshness || 'stale').toUpperCase()} observations). ${st.error || ''}`;
+      els.satMessage.style.color = '#f2c2b8';
+    } else if (st.error) {
+      els.satMessage.textContent = `Last attempt error: ${st.error}`;
+      els.satMessage.style.color = '#f2c2b8';
+    } else if (st.state === 'no_data') {
+      const polled = !!st.last_successful_ingestion;
+      els.satMessage.textContent = polled
+        ? 'NASA FIRMS reachable — zero active-fire detections returned for the monitored Nilgiris region.'
+        : 'Provider configured. No ingestion run completed yet (click Refresh FIRMS to poll).';
+      els.satMessage.style.color = '#bcb7ab';
+    } else {
+      const sched = st.scheduler_running ? 'Scheduler ON (leader)' : (st.scheduler_role === 'standby' ? 'Scheduler standby' : 'Manual refresh');
+      els.satMessage.textContent = `Sources: ${st.sources.join(', ')} · ${sched}.`;
+      els.satMessage.style.color = '#bcb7ab';
+    }
+
+    const ended = (st.source_availability || []).filter(a => a && a.current === false);
+    if (ended.length) {
+      const txt = ended.map(a => `${a.source}: no FIRMS data after ${a.max_date}`).join('; ');
+      els.satMessage.textContent = `${els.satMessage.textContent} ⚠ ${txt} — that source cannot contribute detections.`;
+    }
+
+    renderSatelliteList();
+  }
+
+  function renderSatelliteList() {
+    if (!els.satObsList) return;
+    const obsList = visibleHotspots();
+    const total = state.satellite.totalMatching || obsList.length;
+    const listCap = 100;
+    if (obsList.length > listCap) {
+      els.satListMeta.textContent = `Top ${listCap} listed (${total} plotted)`;
+    } else {
+      els.satListMeta.textContent = state.satellite.truncated
+        ? `${obsList.length} of ${total} shown`
+        : `${obsList.length} shown`;
+    }
+
+    if (!obsList.length) {
+      const emptyMsg = !state.api.available
+        ? 'Backend API offline — no satellite data shown.'
+        : (state.satellite.status && !state.satellite.status.api_configured
+            ? 'NOT CONFIGURED — set NASA_FIRMS_MAP_KEY on the server.'
+            : (state.imagery.matchDate && state.imagery.date
+                ? `No stored detections acquired on ${state.imagery.date} (UTC).`
+                : 'No satellite detections match the current filter.'));
+      els.satObsList.innerHTML = `<div class="history-item muted">${escapeHtml(emptyMsg)}</div>`;
+      return;
+    }
+
+    const preview = obsList.slice(0, 100);
+    els.satObsList.innerHTML = preview.map(obs => {
+      const sel = obs.observation_id === state.satellite.selectedObsId ? ' selected' : '';
+      const frpStr = obs.frp != null ? `${Number(obs.frp).toFixed(1)} MW` : 'n/a';
+      const brStr = obs.brightness != null ? `${Number(obs.brightness).toFixed(1)} K` : 'n/a';
+      return `<button type="button" class="sat-obs-item${sel}" data-obs-id="${escapeHtml(obs.observation_id)}">
+        <div class="sat-obs-top">
+          <span class="sat-obs-sat">${escapeHtml(obs.satellite)} · ${escapeHtml(obs.source_dataset.replace('_NRT',''))}</span>
+          <span class="tag ${confidenceTagClass(obs.confidence)}">${escapeHtml(confidenceLabel(obs.confidence))}</span>
+        </div>
+        <div class="sat-obs-time">${escapeHtml(fmtShortUtc(obs.acq_timestamp_utc))} · ${Number(obs.latitude).toFixed(4)}°N, ${Number(obs.longitude).toFixed(4)}°E</div>
+        <div class="sat-obs-meta">FRP ${escapeHtml(frpStr)} · Bright ${escapeHtml(brStr)} · ${escapeHtml(obs.daynight || '?')}</div>
+      </button>`;
+    }).join('');
+  }
+
+  async function loadSatelliteStatus() {
+    if (!state.api.available) {
+      state.satellite.status = null;
+      renderSatellitePanel();
+      return null;
+    }
+    try {
+      const st = await fetchJson(`${state.api.base}/api/satellite/status`, { method: 'GET' });
+      state.satellite.status = st;
+      if (st && st.default_bbox) state.satellite.defaultBbox = st.default_bbox;
+      state.satellite.error = null;
+      renderSatellitePanel();
+      return st;
+    } catch (err) {
+      state.satellite.error = `Status check failed: ${err.message}`;
+      renderSatellitePanel();
+      return null;
+    }
+  }
+
+  async function loadSatelliteObservations() {
+    if (!state.api.available) {
+      state.satellite.observations = [];
+      state.satellite.totalMatching = 0;
+      renderSatellitePanel();
+      renderCurrentFrame();
+      return [];
+    }
+    const reqId = ++state.satellite.obsRequestId;
+    const params = new URLSearchParams();
+    const hours = els.satHoursSelect ? els.satHoursSelect.value : '';
+    const satFilter = els.satFilterSelect ? els.satFilterSelect.value : '';
+    if (hours) params.set('hours', hours);
+    if (satFilter) params.set('satellite', satFilter);
+    params.set('limit', '1000');
+
+    try {
+      const data = await fetchJson(`${state.api.base}/api/satellite/observations?${params.toString()}`, { method: 'GET' });
+      if (reqId !== state.satellite.obsRequestId) return state.satellite.observations;
+      state.satellite.observations = data.observations || [];
+      state.satellite.totalMatching = data.total_matching ?? state.satellite.observations.length;
+      state.satellite.truncated = !!data.truncated;
+      if (data.default_bbox) state.satellite.defaultBbox = data.default_bbox;
+      renderSatellitePanel();
+      renderCurrentFrame();
+      return state.satellite.observations;
+    } catch (err) {
+      if (reqId !== state.satellite.obsRequestId) return state.satellite.observations;
+      state.satellite.error = `Observation load failed: ${err.message}`;
+      renderSatellitePanel();
+      return [];
+    }
+  }
+
+  async function refreshSatelliteData() {
+    if (!state.api.available || state.satellite.refreshing) return;
+    state.satellite.refreshing = true;
+    state.satellite.error = null;
+    if (els.btnSatRefresh) {
+      els.btnSatRefresh.disabled = true;
+      els.btnSatRefresh.textContent = 'Refreshing…';
+    }
+    els.satMessage.textContent = 'Polling NASA FIRMS VIIRS NRT area API…';
+    els.satMessage.style.color = '#e8d7b3';
+
+    try {
+      const res = await fetch(`${state.api.base}/api/satellite/refresh`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+
+      if (res.status === 409) {
+        state.satellite.error = 'Refresh already in progress. Try again in a moment.';
+      } else if (res.status === 503) {
+        state.satellite.error = (data && data.error) || 'NASA_FIRMS_MAP_KEY is not configured.';
+      } else if (!res.ok && res.status !== 207) {
+        state.satellite.error = (data && data.error) || `Refresh failed (HTTP ${res.status}).`;
+      } else if (res.status === 207 && data) {
+        state.satellite.error = `Partial refresh: ${data.total_inserted} new, ${data.total_duplicates} dup. ${data.error || ''}`;
+        els.satMessage.textContent = state.satellite.error;
+        els.satMessage.style.color = '#f0deb8';
+      } else if (data) {
+        state.satellite.error = null;
+        els.satMessage.textContent = `Refresh ${data.status}: ${data.total_inserted} new, ${data.total_duplicates} dup, ${data.total_quarantined} quarantined.`;
+        els.satMessage.style.color = '#cfe7c8';
+      }
+    } catch (err) {
+      state.satellite.error = `Refresh request failed: ${err.message}`;
+    } finally {
+      state.satellite.refreshing = false;
+      if (els.btnSatRefresh) els.btnSatRefresh.textContent = 'Refresh FIRMS';
+      await loadSatelliteStatus();
+      await loadSatelliteObservations();
+    }
   }
   // ---------- Benchmark / results ----------
   function normalizeBenchmarkRows(data, sourceHint) {
@@ -789,7 +1987,7 @@
     setPill(els.simStatusPill, 'SIM: RUNNING BENCHMARK', 'pill-warn');
     els.btnRunBenchmark.disabled = true;
     try {
-      const body = { seed: cfg.seed, steps: cfg.steps, policy: cfg.policy };
+      const body = { seed: cfg.seed, steps: cfg.steps };
       const data = await fetchJson(`${state.api.base}/api/benchmark`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -799,8 +1997,7 @@
       state.benchmark.source = 'live_api';
       state.mode = 'live_api';
       setPill(els.modePill, 'MODE: LIVE API (BENCHMARK)', 'pill-ok');
-      els.frameSourcePill.textContent = 'FRAME: LOCAL DEMO';
-      els.frameSourcePill.className = 'pill pill-muted';
+      applyFrameSourcePill(state.liveRun.status);
       renderBenchmark();
       setAction(`Benchmark complete (seed ${cfg.seed}, steps ${cfg.steps}). Showing real API results.`);
       setPill(els.simStatusPill, 'SIM: BENCHMARK COMPLETE', 'pill-ok');
@@ -819,9 +2016,11 @@
       setAction('Live run unavailable: backend API is offline. Start the API server, then retry.', true);
       return null;
     }
+    if (state.liveRunInFlight) return null;
     const cfg = readConfigFromForm();
     const key = `${cfg.policy}|${cfg.seed}|${cfg.steps}`;
     if (state.liveRunCache[key]) return state.liveRunCache[key];
+    state.liveRunInFlight = true;
     setAction(`Running live simulation via /api/run (${policyLabel(cfg.policy)}, seed ${cfg.seed}, ${cfg.steps} ticks)…`);
     setPill(els.simStatusPill, 'SIM: RUNNING (API)', 'pill-warn');
     try {
@@ -839,6 +2038,8 @@
       setAction(`Live run failed: ${err.message}.`, true);
       setPill(els.simStatusPill, 'SIM: ERROR', 'pill-danger');
       return null;
+    } finally {
+      state.liveRunInFlight = false;
     }
   }
   function showLiveRunSummary(result) {
@@ -873,6 +2074,416 @@
     els.timelineHint.textContent = 'Live API returned final-run metrics only (no per-tick state endpoint). Map/timeline remain on local demo playback; use benchmark panel for real policy comparison.';
   }
 
+  // ---------- Assets helper (prefers real frame assets from backend) ----------
+  function getAssetsForFrame(frame) {
+    if (frame && Array.isArray(frame.assets)) {
+      return frame.assets.map((a, ix) => ({
+        r: a.row,
+        c: a.col,
+        id: a.id || `A${ix + 1}`,
+        burned: !!a.burned,
+      }));
+    }
+    return (state.scenario?.assets || []).map((a, ix) => ({
+      r: a[0],
+      c: a[1],
+      id: (state.scenario.asset_ids || [])[ix] || `A${ix + 1}`,
+      burned: null,
+    }));
+  }
+
+  // ---------- Live Backend Simulation Lifecycle ----------
+  function stopLivePolling() {
+    if (state.liveRun.pollTimer) {
+      clearTimeout(state.liveRun.pollTimer);
+      state.liveRun.pollTimer = null;
+    }
+    state.liveRun.pollSeq++;
+    state.liveRun.pollInFlight = false;
+  }
+
+  function buildScenarioPayload() {
+    const cfg = readConfigFromForm();
+    const sc = state.scenario || {};
+    const payload = {
+      scenario_id: sc.id || 'default_ooty_64x64',
+      seed: cfg.seed,
+      steps: cfg.steps,
+      wind_speed: cfg.wind_speed,
+      wind_dir_deg: cfg.wind_dir_deg,
+      moisture: cfg.moisture,
+    };
+    if (Array.isArray(sc.ignitions) && sc.ignitions.length) {
+      payload.ignitions = sc.ignitions.map(p => ({ row: p[0], col: p[1] }));
+    }
+    if (Array.isArray(sc.assets) && sc.assets.length) {
+      payload.assets = sc.assets.map(p => ({ row: p[0], col: p[1] }));
+    }
+    if (Array.isArray(sc.asset_ids) && sc.asset_ids.length === sc.assets?.length) {
+      payload.asset_ids = sc.asset_ids;
+    }
+    return { scenario: payload, policy: cfg.policy };
+  }
+
+  function applyFrameSourcePill(status) {
+    if (!state.liveRun.active) {
+      els.frameSourcePill.textContent = 'FRAME: LOCAL DEMO';
+      els.frameSourcePill.className = 'pill pill-muted';
+      return;
+    }
+    if (status === 'running') {
+      els.frameSourcePill.textContent = 'FRAME: LIVE SIMULATION';
+      els.frameSourcePill.className = 'pill pill-ok';
+    } else if (status === 'paused') {
+      els.frameSourcePill.textContent = 'FRAME: BACKEND (PAUSED)';
+      els.frameSourcePill.className = 'pill pill-warn';
+    } else if (status === 'completed') {
+      els.frameSourcePill.textContent = 'FRAME: BACKEND (COMPLETE)';
+      els.frameSourcePill.className = 'pill pill-neutral';
+    } else if (status === 'failed') {
+      els.frameSourcePill.textContent = 'FRAME: BACKEND (FAILED)';
+      els.frameSourcePill.className = 'pill pill-danger';
+    } else {
+      els.frameSourcePill.textContent = 'FRAME: BACKEND (READY)';
+      els.frameSourcePill.className = 'pill pill-neutral';
+    }
+  }
+
+  function appendBackendFrames(frames) {
+    if (!Array.isArray(frames) || !frames.length) return;
+    const byTick = new Map(state.playback.frames.map(f => [f.tick, f]));
+    for (const f of frames) {
+      byTick.set(f.tick, f);
+      if (f.tick > state.liveRun.lastFetchedTick) {
+        state.liveRun.lastFetchedTick = f.tick;
+      }
+    }
+    state.playback.frames = Array.from(byTick.values()).sort((a, b) => a.tick - b.tick);
+    els.timelineSlider.min = 0;
+    els.timelineSlider.max = Math.max(0, state.playback.frames.length - 1);
+    state.playback.index = state.playback.frames.length - 1;
+    els.timelineSlider.value = String(state.playback.index);
+    updateTimelineLabels();
+    renderCurrentFrame();
+  }
+
+  async function createBackendRun({ autoStart = false } = {}) {
+    if (!state.api.available) return null;
+    stopPlayback();
+    stopLivePolling();
+    const { scenario, policy } = buildScenarioPayload();
+    const speedMs = parseInt(els.playbackSpeed.value, 10) || 400;
+    const tickInterval = clamp(Math.round(speedMs * 0.45), 100, 1500);
+    setAction(`Creating backend simulation run (${policyLabel(policy)}, seed ${scenario.seed}, ${scenario.steps} ticks)…`);
+    const created = await fetchJson(`${state.api.base}/api/runs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scenario,
+        policy,
+        auto_start: autoStart,
+        tick_interval_ms: tickInterval,
+      }),
+    });
+    state.liveRun.runId = created.run_id;
+    state.liveRun.status = created.status;
+    state.liveRun.totalTicks = scenario.steps;
+    state.liveRun.lastFetchedTick = -1;
+    state.liveRun.active = true;
+    state.playback.policy = policy;
+    state.playback.frames = [];
+    state.playback.index = 0;
+    state.mode = 'live_api';
+    setPill(els.modePill, 'MODE: LIVE BACKEND', 'pill-ok');
+    setPill(els.simStatusPill, `SIM: ${created.status.toUpperCase()}`, 'pill-neutral');
+    applyFrameSourcePill(created.status);
+    els.timelineHint.textContent = `Connected to backend run ${created.run_id.slice(0, 8)} (real kernel frames persisted in SQLite).`;
+
+    const frameData = await fetchJson(`${state.api.base}/api/runs/${created.run_id}/frames?from_tick=0&limit=50&include_grids=true`);
+    appendBackendFrames(frameData.frames || []);
+    return created;
+  }
+
+  function scheduleLivePoll(delayMs = 350) {
+    if (!state.liveRun.active || !state.liveRun.runId) return;
+    if (state.liveRun.pollTimer) clearTimeout(state.liveRun.pollTimer);
+    const seq = state.liveRun.pollSeq;
+    const runId = state.liveRun.runId;
+    state.liveRun.pollTimer = setTimeout(() => pollBackendFrames(seq, runId), delayMs);
+  }
+
+  async function pollBackendFrames(seq, runId) {
+    if (seq !== state.liveRun.pollSeq || runId !== state.liveRun.runId) return;
+    if (state.liveRun.pollInFlight) return;
+    state.liveRun.pollInFlight = true;
+    try {
+      const fromTick = Math.max(0, state.liveRun.lastFetchedTick + 1);
+      const data = await fetchJson(`${state.api.base}/api/runs/${runId}/frames?from_tick=${fromTick}&limit=100&include_grids=true`);
+      if (seq !== state.liveRun.pollSeq || runId !== state.liveRun.runId) return;
+      state.liveRun.status = data.status;
+      state.liveRun.totalTicks = data.total_ticks ?? state.liveRun.totalTicks;
+      appendBackendFrames(data.frames || []);
+      applyFrameSourcePill(data.status);
+      setPill(
+        els.simStatusPill,
+        `SIM: ${String(data.status || 'unknown').toUpperCase()}`,
+        data.status === 'running' ? 'pill-ok' : (data.status === 'failed' ? 'pill-danger' : 'pill-neutral')
+      );
+      if (data.status === 'queued' || data.status === 'running') {
+        scheduleLivePoll(320);
+      } else {
+        stopLivePolling();
+        if (data.status === 'completed') {
+          setAction(`Simulation completed (${data.current_tick}/${data.total_ticks} ticks). Scrub timeline to inspect real persisted frames.`);
+        } else if (data.status === 'failed') {
+          setAction('Backend simulation failed. Inspect run status for details.', true);
+        }
+      }
+    } catch (err) {
+      if (seq !== state.liveRun.pollSeq) return;
+      stopLivePolling();
+      setAction(`Live frame poll failed: ${err.message}`, true);
+      setPill(els.simStatusPill, 'SIM: POLL ERROR', 'pill-danger');
+      applyFrameSourcePill('failed');
+    } finally {
+      if (seq === state.liveRun.pollSeq) state.liveRun.pollInFlight = false;
+    }
+  }
+
+  async function startBackendSimulation() {
+    if (!state.api.available) return;
+    try {
+      if (!state.liveRun.active || !state.liveRun.runId || ['completed', 'failed', 'cancelled'].includes(state.liveRun.status)) {
+        await createBackendRun({ autoStart: false });
+      }
+      if (state.liveRun.status === 'created') {
+        const res = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/start`, { method: 'POST' });
+        state.liveRun.status = res.status;
+        setPill(els.simStatusPill, 'SIM: RUNNING', 'pill-ok');
+        applyFrameSourcePill('running');
+        setAction(`Live backend simulation started (run ${state.liveRun.runId.slice(0, 8)}).`);
+        scheduleLivePoll(150);
+      } else if (state.liveRun.status === 'paused') {
+        await resumeBackendSimulation();
+      } else if (state.liveRun.status === 'running' || state.liveRun.status === 'queued') {
+        scheduleLivePoll(150);
+      }
+    } catch (err) {
+      setAction(`Failed to start simulation: ${err.message}`, true);
+      setPill(els.simStatusPill, 'SIM: ERROR', 'pill-danger');
+    }
+  }
+
+  async function pauseBackendSimulation() {
+    if (!state.liveRun.active || !state.liveRun.runId) {
+      stopPlayback();
+      setAction('Playback paused.');
+      return;
+    }
+    stopLivePolling();
+    try {
+      const res = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/pause`, { method: 'POST' });
+      state.liveRun.status = res.status;
+      setPill(els.simStatusPill, 'SIM: PAUSED', 'pill-warn');
+      applyFrameSourcePill('paused');
+      setAction(`Backend simulation paused at tick ${state.liveRun.lastFetchedTick}.`);
+    } catch (err) {
+      setAction(`Pause failed: ${err.message}`, true);
+    }
+  }
+
+  async function resumeBackendSimulation() {
+    if (!state.liveRun.active || !state.liveRun.runId) {
+      startPlayback();
+      setAction('Playback resumed.');
+      return;
+    }
+    try {
+      const res = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/resume`, { method: 'POST' });
+      state.liveRun.status = res.status;
+      setPill(els.simStatusPill, 'SIM: RUNNING', 'pill-ok');
+      applyFrameSourcePill('running');
+      setAction('Backend simulation resumed.');
+      scheduleLivePoll(150);
+    } catch (err) {
+      setAction(`Resume failed: ${err.message}`, true);
+    }
+  }
+
+  async function stepBackendSimulation() {
+    if (!state.api.available) {
+      if (state.playback.frames.length) {
+        stopPlayback();
+        setFrameIndex(state.playback.index + 1);
+        setAction('Stepped local demo frame (API offline).');
+      }
+      return;
+    }
+    try {
+      if (!state.liveRun.active || !state.liveRun.runId) {
+        await createBackendRun({ autoStart: false });
+      }
+      const frame = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/step`, { method: 'POST' });
+      state.liveRun.status = frame.status;
+      appendBackendFrames([frame]);
+      applyFrameSourcePill(frame.status);
+      setPill(els.simStatusPill, `SIM: ${String(frame.status).toUpperCase()}`, frame.status === 'completed' ? 'pill-neutral' : 'pill-warn');
+      setAction(`Stepped backend simulation to tick ${frame.tick}/${state.liveRun.totalTicks}.`);
+    } catch (err) {
+      setAction(`Step failed: ${err.message}`, true);
+    }
+  }
+
+  async function resetBackendSimulation() {
+    stopPlayback();
+    stopLivePolling();
+    if (!state.liveRun.active || !state.liveRun.runId) {
+      setFrameIndex(0);
+      setAction('Simulation view reset to tick 0.');
+      setPill(els.simStatusPill, 'SIM: RESET', 'pill-neutral');
+      return;
+    }
+    try {
+      const frame = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/reset`, { method: 'POST' });
+      state.liveRun.status = frame.status;
+      state.liveRun.lastFetchedTick = -1;
+      state.playback.frames = [];
+      appendBackendFrames([frame]);
+      applyFrameSourcePill('created');
+      setPill(els.simStatusPill, 'SIM: READY', 'pill-neutral');
+      setAction(`Backend run ${state.liveRun.runId.slice(0, 8)} reset deterministically to tick 0.`);
+    } catch (err) {
+      setAction(`Reset failed: ${err.message}`, true);
+    }
+  }
+
+  // ---------- Weather Conditions API integration ----------
+  function wxPillClass(st) {
+    if (!st) return 'pill-warn';
+    switch (st.state) {
+      case 'recent': return 'pill-ok';
+      case 'delayed':
+      case 'stale': return 'pill-warn';
+      case 'offline': return 'pill-danger';
+      default: return 'pill-muted';
+    }
+  }
+
+  function renderWeatherPanel() {
+    if (!els.wxPanelPill) return;
+    const st = state.weather.status;
+    if (!state.api.available) {
+      setPill(els.wxStatusPill, 'WX: OFFLINE', 'pill-danger');
+      setPill(els.wxPanelPill, 'OFFLINE', 'pill-danger');
+      els.wxTemp.textContent = 'Unavailable';
+      els.wxHumidity.textContent = 'Unavailable';
+      els.wxWind.textContent = 'Unavailable';
+      els.wxPrecip.textContent = 'Unavailable';
+      els.wxObserved.textContent = 'Unavailable';
+      els.wxFreshness.textContent = 'OFFLINE';
+      els.wxMessage.textContent = 'Backend API offline — no live weather shown.';
+      els.wxMessage.style.color = '#f2c2b8';
+      els.wxForecastList.innerHTML = '';
+      if (els.btnWxRefresh) els.btnWxRefresh.disabled = true;
+      return;
+    }
+    if (els.btnWxRefresh) els.btnWxRefresh.disabled = state.weather.refreshing;
+    if (!st) return;
+    const pClass = wxPillClass(st);
+    setPill(els.wxStatusPill, `WX: ${st.state_label}`, pClass);
+    setPill(els.wxPanelPill, st.state_label, pClass);
+
+    const cur = st.current;
+    if (cur) {
+      els.wxTemp.textContent = cur.temperature_c != null ? `${Number(cur.temperature_c).toFixed(1)} °C` : 'n/a';
+      els.wxHumidity.textContent = cur.relative_humidity_pct != null ? `${Number(cur.relative_humidity_pct).toFixed(0)}%` : 'n/a';
+      if (cur.wind_speed_ms != null) {
+        const kmh = (Number(cur.wind_speed_ms) * 3.6).toFixed(1);
+        const dir = cur.wind_direction_deg != null ? ` @ ${Math.round(cur.wind_direction_deg)}°` : '';
+        els.wxWind.textContent = `${Number(cur.wind_speed_ms).toFixed(1)} m/s (${kmh} km/h)${dir}`;
+      } else {
+        els.wxWind.textContent = 'n/a';
+      }
+      els.wxPrecip.textContent = cur.precipitation_mm != null ? `${Number(cur.precipitation_mm).toFixed(1)} mm` : 'n/a';
+      els.wxObserved.textContent = `${fmtShortUtc(cur.observed_at_utc)} (${fmtAgeMinutes(st.age_minutes)})`;
+      els.wxFreshness.textContent = (st.state === 'offline')
+        ? `CACHED (${String(st.freshness || 'stale').toUpperCase()})`
+        : String(st.freshness || '—').toUpperCase();
+    } else {
+      els.wxTemp.textContent = '—';
+      els.wxHumidity.textContent = '—';
+      els.wxWind.textContent = '—';
+      els.wxPrecip.textContent = '—';
+      els.wxObserved.textContent = 'None';
+      els.wxFreshness.textContent = String(st.freshness || 'NONE').toUpperCase();
+    }
+
+    if (state.weather.error || st.error) {
+      els.wxMessage.textContent = state.weather.error || st.error;
+      els.wxMessage.style.color = '#f2c2b8';
+    } else if (st.state === 'no_data') {
+      els.wxMessage.textContent = 'No weather observation cached yet. Click Refresh Weather to query Open-Meteo.';
+      els.wxMessage.style.color = '#bcb7ab';
+    } else {
+      els.wxMessage.textContent = `Open-Meteo (${Number(st.latitude).toFixed(2)}°N, ${Number(st.longitude).toFixed(2)}°E) · Current analysis vs forecast.`;
+      els.wxMessage.style.color = '#bcb7ab';
+    }
+
+    const fc = Array.isArray(st.forecast) ? st.forecast.slice(0, 6) : [];
+    if (fc.length) {
+      els.wxForecastList.innerHTML = fc.map(row => {
+        const t = row.temperature_c != null ? `${Number(row.temperature_c).toFixed(0)}°C` : '—';
+        const rh = row.relative_humidity_pct != null ? `${Number(row.relative_humidity_pct).toFixed(0)}%` : '—';
+        const ws = row.wind_speed_ms != null ? `${Number(row.wind_speed_ms).toFixed(1)}m/s` : '—';
+        return `<div class="wx-fc-row"><span class="wx-fc-tag">FCST</span><span>${escapeHtml(fmtShortUtc(row.observed_at_utc).slice(11))}</span><span>${escapeHtml(t)} · ${escapeHtml(rh)} · ${escapeHtml(ws)}</span></div>`;
+      }).join('');
+    } else {
+      els.wxForecastList.innerHTML = '';
+    }
+  }
+
+  async function loadWeatherStatus() {
+    if (!state.api.available) {
+      state.weather.status = null;
+      renderWeatherPanel();
+      return null;
+    }
+    try {
+      const st = await fetchJson(`${state.api.base}/api/weather/current`, { method: 'GET' });
+      state.weather.status = st;
+      state.weather.error = null;
+      renderWeatherPanel();
+      return st;
+    } catch (err) {
+      state.weather.error = `Weather check failed: ${err.message}`;
+      renderWeatherPanel();
+      return null;
+    }
+  }
+
+  async function refreshWeatherData() {
+    if (!state.api.available || state.weather.refreshing) return;
+    state.weather.refreshing = true;
+    state.weather.error = null;
+    if (els.btnWxRefresh) {
+      els.btnWxRefresh.disabled = true;
+      els.btnWxRefresh.textContent = 'Refreshing…';
+    }
+    try {
+      const res = await fetch(`${state.api.base}/api/weather/refresh`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        state.weather.error = (data && data.error) || `Weather refresh failed (HTTP ${res.status}).`;
+      }
+    } catch (err) {
+      state.weather.error = `Weather refresh failed: ${err.message}`;
+    } finally {
+      state.weather.refreshing = false;
+      if (els.btnWxRefresh) els.btnWxRefresh.textContent = 'Refresh Weather';
+      await loadWeatherStatus();
+    }
+  }
+
   // ---------- Events / UI wiring ----------
   function bindEvents() {
     els.scenarioSelect.addEventListener('change', () => {
@@ -885,45 +2496,67 @@
 
     els.policySelect.addEventListener('change', () => {
       const p = els.policySelect.value;
-      loadPlaybackForPolicy(p);
-      renderBenchmark();
-      setAction(`Policy set to ${policyLabel(p)}. Local demo playback switched to this policy (if available).`);
-    });
-
-    els.btnLoadScenario.addEventListener('click', () => {
-      const sc = getScenarioById(els.scenarioSelect.value);
-      applyScenarioToForm(sc);
-      stopPlayback();
-      loadPlaybackForPolicy(els.policySelect.value);
-      setAction(`Scenario "${sc.name}" loaded. Timeline reset to start.`);
-      setPill(els.simStatusPill, 'SIM: READY', 'pill-neutral');
-    });
-
-    els.btnStart.addEventListener('click', async () => {
-      // If API available, run a real /api/run for selected policy and also start demo playback visualization.
-      const cfg = readConfigFromForm();
-      stopPlayback();
-      setFrameIndex(0);
-      startPlayback();
       if (state.api.available) {
-        const result = await runLiveSingle();
-        if (result) showLiveRunSummary(result);
+        renderBenchmark();
+        setAction(`Policy set to ${policyLabel(p)}. Click Load Scenario or Start to run on backend.`);
       } else {
-        setAction('Playing local demo timeline (API offline). Start the backend to fetch real run/benchmark metrics.', false);
-        setPill(els.modePill, 'MODE: LOCAL DEMO PLAYBACK', 'pill-muted');
+        loadPlaybackForPolicy(p);
+        renderBenchmark();
+        setAction(`Policy set to ${policyLabel(p)}. Local demo fallback switched.`);
       }
     });
 
-    els.btnPause.addEventListener('click', () => { stopPlayback(); setAction('Playback paused.'); });
-    els.btnResume.addEventListener('click', () => { startPlayback(); setAction('Playback resumed.'); });
-    els.btnReset.addEventListener('click', () => {
+    els.btnLoadScenario.addEventListener('click', async () => {
+      const sc = getScenarioById(els.scenarioSelect.value);
+      applyScenarioToForm(sc);
       stopPlayback();
-      setFrameIndex(0);
-      setAction('Simulation view reset to tick 0.');
-      setPill(els.simStatusPill, 'SIM: RESET', 'pill-neutral');
+      if (state.api.available) {
+        try {
+          await createBackendRun({ autoStart: false });
+          setAction(`Scenario "${sc.name}" initialized on backend (tick 0 ready).`);
+        } catch (err) {
+          setAction(`Backend run creation failed: ${err.message}`, true);
+        }
+      } else {
+        loadPlaybackForPolicy(els.policySelect.value);
+        setAction(`Scenario "${sc.name}" loaded (local demo fallback).`);
+        setPill(els.simStatusPill, 'SIM: READY (DEMO)', 'pill-neutral');
+      }
     });
 
-    els.btnPlayPause.addEventListener('click', togglePlayback);
+    els.btnStart.addEventListener('click', async () => {
+      if (state.api.available) {
+        await startBackendSimulation();
+      } else {
+        stopPlayback();
+        setFrameIndex(0);
+        startPlayback();
+        setAction('Playing local demo fallback timeline (API offline).', false);
+        setPill(els.modePill, 'MODE: LOCAL DEMO FALLBACK', 'pill-muted');
+      }
+    });
+
+    els.btnPause.addEventListener('click', async () => {
+      if (state.api.available && state.liveRun.active) await pauseBackendSimulation();
+      else { stopPlayback(); setAction('Playback paused.'); }
+    });
+    els.btnResume.addEventListener('click', async () => {
+      if (state.api.available && state.liveRun.active) await resumeBackendSimulation();
+      else { startPlayback(); setAction('Playback resumed.'); }
+    });
+    if (els.btnStep) {
+      els.btnStep.addEventListener('click', stepBackendSimulation);
+    }
+    els.btnReset.addEventListener('click', resetBackendSimulation);
+
+    els.btnPlayPause.addEventListener('click', async () => {
+      if (state.api.available && state.liveRun.active) {
+        if (state.liveRun.status === 'running') await pauseBackendSimulation();
+        else await startBackendSimulation();
+      } else {
+        togglePlayback();
+      }
+    });
 
     els.timelineSlider.addEventListener('input', (e) => {
       stopPlayback();
@@ -951,6 +2584,91 @@
       renderCurrentFrame();
     });
 
+    // Map view toggle (Simulation Grid vs WGS-84 Satellite Map)
+    if (els.btnViewSim) els.btnViewSim.addEventListener('click', () => setMapView('sim'));
+    if (els.btnViewSat) els.btnViewSat.addEventListener('click', () => setMapView('sat'));
+
+    // Satellite controls
+    if (els.btnSatRefresh) els.btnSatRefresh.addEventListener('click', refreshSatelliteData);
+    if (els.btnWxRefresh) els.btnWxRefresh.addEventListener('click', refreshWeatherData);
+    if (els.satHoursSelect) els.satHoursSelect.addEventListener('change', loadSatelliteObservations);
+    if (els.satFilterSelect) els.satFilterSelect.addEventListener('change', loadSatelliteObservations);
+    if (els.satObsList) {
+      els.satObsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.sat-obs-item');
+        if (!btn || !btn.dataset.obsId) return;
+        state.satellite.selectedObsId = btn.dataset.obsId;
+        renderSatelliteList();
+        const obs = (state.satellite.observations || []).find(o => o.observation_id === btn.dataset.obsId);
+        if (obs && Number.isFinite(Number(obs.longitude)) && Number.isFinite(Number(obs.latitude))) {
+          const v = ensureMapView();
+          const b = viewBounds(v, mapPlot());
+          const lon = Number(obs.longitude), lat = Number(obs.latitude);
+          if (lon < b.west || lon > b.east || lat < b.south || lat > b.north) { v.cx = lon; v.cy = lat; clampView(v); }
+        }
+        setMapView('sat');
+      });
+    }
+
+    // Satellite map: hover / click / drag-pan / wheel-zoom / keyboard
+    if (els.satCanvas) {
+      els.satCanvas.addEventListener('mousedown', (evt) => {
+        if (evt.button !== undefined && evt.button !== 0) return;
+        state.imagery.drag = { x: evt.clientX, y: evt.clientY };
+        state.imagery.dragMoved = false;
+      });
+      els.satCanvas.addEventListener('mousemove', onSatCanvasMove);
+      els.satCanvas.addEventListener('mouseleave', () => {
+        state.satellite.hoverObsId = null;
+        if (state.mapView === 'sat') {
+          els.hoverOverlay.textContent = 'Hover a hotspot';
+          scheduleMapRedraw();
+        }
+      });
+      els.satCanvas.addEventListener('click', onSatCanvasClick);
+      els.satCanvas.addEventListener('wheel', (evt) => {
+        if (state.mapView !== 'sat') return;
+        if (evt.preventDefault) evt.preventDefault();
+        zoomMapAt(evt.deltaY < 0 ? 1 / 1.4 : 1.4, canvasPoint(evt));
+      }, { passive: false });
+      els.satCanvas.addEventListener('keydown', (evt) => {
+        const k = evt.key;
+        if (k === 'ArrowLeft') panMapPx(60, 0);
+        else if (k === 'ArrowRight') panMapPx(-60, 0);
+        else if (k === 'ArrowUp') panMapPx(0, 60);
+        else if (k === 'ArrowDown') panMapPx(0, -60);
+        else if (k === '+' || k === '=') zoomMapAt(1 / 1.4);
+        else if (k === '-' || k === '_') zoomMapAt(1.4);
+        else return;
+        if (evt.preventDefault) evt.preventDefault();
+      });
+    }
+    window.addEventListener('mouseup', () => { state.imagery.drag = null; });
+
+    // Imagery controls
+    if (els.imgProductSelect) els.imgProductSelect.addEventListener('change', () => setImageryProduct(els.imgProductSelect.value));
+    if (els.imgDateInput) els.imgDateInput.addEventListener('change', () => setImageryDate(els.imgDateInput.value));
+    if (els.btnImgPrev) els.btnImgPrev.addEventListener('click', () => {
+      const d = adjacentAvailableDate(currentProduct(), state.imagery.date, -1);
+      if (d) setImageryDate(d);
+    });
+    if (els.btnImgNext) els.btnImgNext.addEventListener('click', () => {
+      const d = adjacentAvailableDate(currentProduct(), state.imagery.date, +1);
+      if (d) setImageryDate(d);
+    });
+    if (els.btnImgLatest) els.btnImgLatest.addEventListener('click', () => {
+      const prod = currentProduct();
+      if (prod) setImageryDate(prod.latest_date);
+    });
+    if (els.btnMapZoomIn) els.btnMapZoomIn.addEventListener('click', () => zoomMapAt(1 / 1.6));
+    if (els.btnMapZoomOut) els.btnMapZoomOut.addEventListener('click', () => zoomMapAt(1.6));
+    if (els.btnMapReset) els.btnMapReset.addEventListener('click', resetMapView);
+    if (els.chkMatchDate) els.chkMatchDate.addEventListener('change', () => {
+      state.imagery.matchDate = !!els.chkMatchDate.checked;
+      renderSatelliteList();
+      scheduleMapRedraw();
+    });
+
     // Canvas hover/click
     els.canvas.addEventListener('mousemove', onCanvasMove);
     els.canvas.addEventListener('mouseleave', () => { state.hoverCell = null; els.hoverOverlay.textContent = 'Hover a cell'; draw(); });
@@ -969,8 +2687,14 @@
     });
 
     window.addEventListener('resize', () => {
-      // Canvas is CSS-scaled; redraw not strictly necessary but keeps overlay consistent.
-      draw();
+      // Canvas is CSS-scaled; redraw active canvas to keep overlays consistent.
+      if (state.mapView === 'sat') drawSatelliteMap();
+      else draw();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      stopPlayback();
+      stopLivePolling();
     });
   }
 
@@ -1024,6 +2748,59 @@
     state.selectedCell = canvasToCell(evt);
     renderCurrentFrame();
   }
+
+  function findNearestSatPoint(evt) {
+    if (!els.satCanvas) return null;
+    const rect = els.satCanvas.getBoundingClientRect();
+    const x = (evt.clientX - rect.left) * (els.satCanvas.width / rect.width);
+    const y = (evt.clientY - rect.top) * (els.satCanvas.height / rect.height);
+    let best = null;
+    let bestDist = 14;
+    for (const pt of state.satellite.projectedPoints || []) {
+      const d = Math.hypot(pt.x - x, pt.y - y);
+      if (d <= Math.max(bestDist, pt.r + 6) && (best === null || d < bestDist)) {
+        best = pt;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  function onSatCanvasMove(evt) {
+    const drag = state.imagery.drag;
+    if (drag) {
+      const rect = els.satCanvas.getBoundingClientRect();
+      const scale = els.satCanvas.width / rect.width;
+      const dx = (evt.clientX - drag.x) * scale, dy = (evt.clientY - drag.y) * scale;
+      if (state.imagery.dragMoved || Math.hypot(dx, dy) > 4) {
+        state.imagery.dragMoved = true;
+        drag.x = evt.clientX; drag.y = evt.clientY;
+        panMapPx(dx, dy);
+        return;
+      }
+    }
+    const ll = pointToLonLat(canvasPoint(evt));
+    const pt = findNearestSatPoint(evt);
+    const nextId = pt ? pt.obs.observation_id : null;
+    if (pt) {
+      const o = pt.obs;
+      els.hoverOverlay.textContent = `${o.satellite} · ${Number(o.latitude).toFixed(4)}°N, ${Number(o.longitude).toFixed(4)}°E · FRP ${o.frp != null ? Number(o.frp).toFixed(1) : 'n/a'} MW · ${fmtShortUtc(o.acq_timestamp_utc)}`;
+    } else {
+      els.hoverOverlay.textContent = `${ll.lat.toFixed(4)}°N, ${ll.lon.toFixed(4)}°E (cursor)`;
+    }
+    if (nextId !== state.satellite.hoverObsId) {
+      state.satellite.hoverObsId = nextId;
+      scheduleMapRedraw();
+    }
+  }
+
+  function onSatCanvasClick(evt) {
+    if (state.imagery.dragMoved) { state.imagery.dragMoved = false; return; }
+    const pt = findNearestSatPoint(evt);
+    state.satellite.selectedObsId = pt ? pt.obs.observation_id : null;
+    renderSatelliteList();
+    renderCurrentFrame();
+  }
   async function init() {
     bindEvents();
     setAction('Loading local dashboard data…');
@@ -1052,12 +2829,28 @@
     // detect API (non-blocking for UI)
     const apiOk = await detectApi();
     if (apiOk) {
-      els.dataBanner.innerHTML = '<strong>Backend API detected.</strong> Live benchmark/run endpoints are available (<code>/api/health</code>, <code>/api/run</code>, <code>/api/benchmark</code>). The map timeline uses labeled local demo playback because the current backend does not expose per-tick state snapshots; benchmark numbers below can be fetched live from the real engine.';
-      els.timelineHint.textContent = 'Timeline plays local demo frames (labeled). Use "Run Benchmark (API)" or "Start" to fetch real engine results from the backend.';
-      setAction('Backend API detected. You can run live benchmark or live single-run metrics.');
+      els.dataBanner.innerHTML = '<strong>Backend API connected.</strong> Simulation controls (<code>Load Scenario</code>, <code>Start</code>, <code>Pause</code>, <code>Resume</code>, <code>Step +1</code>, <code>Reset</code>) drive real kernel runs persisted in SQLite. NASA FIRMS satellite hotspots and Open-Meteo weather use real external data only.';
+      els.timelineHint.textContent = 'Click Load Scenario or Start to execute a real backend simulation run and scrub persisted frames.';
+      setPill(els.modePill, 'MODE: LIVE BACKEND', 'pill-ok');
+      setAction('Backend connected. Ready to create/start a live simulation run.');
+      // GIBS catalog can take ~20 s on a cold backend; load it without blocking the dashboard.
+      loadImageryProducts();
+      await Promise.all([
+        loadSatelliteStatus(),
+        loadSatelliteObservations(),
+        loadWeatherStatus(),
+      ]);
+      try {
+        await createBackendRun({ autoStart: false });
+      } catch (err) {
+        setAction(`Could not initialize default backend run: ${err.message}`, true);
+      }
     } else {
-      els.dataBanner.innerHTML = '<strong>Local demo playback active (API offline).</strong> Start the backend API to fetch real benchmark/run metrics. Map/timeline shows labeled local demo playback data (not live engine frames).';
-      setAction('API offline. Local demo playback is ready. Start backend to enable live benchmark/run calls.');
+      els.dataBanner.innerHTML = '<strong>Local demo fallback active (API offline).</strong> Start the backend API to run real simulations, fetch NASA FIRMS satellite observations, and load Open-Meteo weather. No fake satellite or weather values are displayed.';
+      setPill(els.modePill, 'MODE: LOCAL DEMO FALLBACK', 'pill-muted');
+      setAction('API offline. Local demo fallback playback is ready.');
+      renderSatellitePanel();
+      renderWeatherPanel();
     }
 
     // initial render

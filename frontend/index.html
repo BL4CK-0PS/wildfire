@@ -27,7 +27,9 @@
       <div class="topbar-right">
         <div class="status-cluster">
           <span class="pill pill-neutral" id="apiStatusPill" title="Backend API status">API: CHECKING</span>
-          <span class="pill pill-muted" id="modePill" title="Current data mode">MODE: LOCAL DEMO</span>
+          <span class="pill pill-muted" id="satStatusPill" title="NASA FIRMS satellite feed status">SAT: CHECKING</span>
+          <span class="pill pill-muted" id="wxStatusPill" title="Open-Meteo weather feed status">WX: CHECKING</span>
+          <span class="pill pill-muted" id="modePill" title="Current data mode">MODE: CHECKING</span>
           <span class="pill pill-muted" id="simStatusPill" title="Simulation/playback status">SIM: IDLE</span>
         </div>
         <div class="meta-cluster">
@@ -38,7 +40,7 @@
     </header>
 
     <div class="banner" id="dataBanner" role="status" aria-live="polite">
-      <strong>Local demo playback active.</strong> The current backend exposes <code>/api/health</code>, <code>/api/run</code>, and <code>/api/benchmark</code> only (no per-tick state/timeline/control API). The map/timeline shows labeled local demo playback data generated for UI integration; benchmark values can be loaded from the live API.
+      <strong>Checking backend status…</strong> Offline simulation playback is always available. When the FastAPI backend is running, real benchmark metrics and NASA FIRMS VIIRS NRT satellite observations are loaded automatically.
     </div>
 
     <main class="workspace">
@@ -66,12 +68,14 @@
               <span>Steps (ticks)</span>
               <input id="stepsInput" type="number" min="1" max="500" step="1" value="48">
             </label>
-            <label class="field field-inline">
+            <label class="field field-inline field-policy">
               <span>Policy</span>
               <select id="policySelect">
                 <option value="freeburn">Free-burn (no suppression)</option>
                 <option value="greedy">Greedy (nearest fire)</option>
                 <option value="risk_aware" selected>Risk-aware (optimized)</option>
+                <option value="deterministic_optimized">Deterministic optimized</option>
+                <option value="adaption_guided">Adaption guided (fallback-safe)</option>
               </select>
             </label>
             <label class="field field-inline">
@@ -98,6 +102,7 @@
           <div class="btn-row">
             <button class="btn" id="btnPause" type="button">Pause</button>
             <button class="btn" id="btnResume" type="button">Resume</button>
+            <button class="btn" id="btnStep" type="button" title="Advance exactly one 10-min simulation tick">Step +1</button>
             <button class="btn" id="btnReset" type="button">Reset</button>
           </div>
           <div class="btn-row">
@@ -122,9 +127,11 @@
             <label class="layer-item"><input type="checkbox" data-layer="units" checked><span class="layer-swatch" style="background:#9bc1ff"></span><span>Units</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="routes"><span class="layer-swatch" style="background:#c9d7ea"></span><span>Unit targets / routes</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="suppression" checked><span class="layer-swatch" style="background:#6fb7ff"></span><span>Suppression / wetness</span></label>
+            <label class="layer-item"><input type="checkbox" data-layer="satellite" checked><span class="layer-swatch" style="background:#ff4d6d"></span><span>Satellite hotspots (NASA FIRMS)</span><span class="layer-note">NRT</span></label>
+            <label class="layer-item"><input type="checkbox" data-layer="imagery" checked><span class="layer-swatch" style="background:#4f6f8f"></span><span>Satellite imagery (NASA GIBS)</span><span class="layer-note">MAP</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="gridlines"><span class="layer-swatch" style="background:#88938d"></span><span>Gridlines</span></label>
           </div>
-          <p class="hint">"Risk heat" is a local UI visualization derived from the displayed frame (for situational awareness). It is not the backend trained-risk artifact.</p>
+          <p class="hint">"Risk heat" is a local UI visualization derived from the displayed frame (for situational awareness). Satellite imagery (NASA GIBS, daily) and FIRMS hotspots (~375 m VIIRS pixels) appear only on the Satellite map, in WGS-84 coordinates. Simulated fire appears only on the Sim Grid, which is not georeferenced.</p>
         </div>
       </section>
 
@@ -136,7 +143,12 @@
             <span class="panel-sub" id="mapSubtitle">64×64 grid · 100 m cells · click a cell to inspect</span>
           </div>
           <div class="panel-header-actions">
+            <div class="seg seg-compact" role="tablist" aria-label="Map view mode">
+              <button class="seg-btn active" id="btnViewSim" type="button" role="tab" aria-selected="true">Sim Grid</button>
+              <button class="seg-btn" id="btnViewSat" type="button" role="tab" aria-selected="false">Satellite map</button>
+            </div>
             <span class="pill pill-muted" id="frameSourcePill">FRAME: LOCAL DEMO</span>
+            <span class="pill pill-muted" id="imageryPill" hidden title="NASA GIBS imagery date status">IMAGERY: —</span>
           </div>
         </div>
 
@@ -149,10 +161,37 @@
           <div class="metric"><span class="metric-label">Drops / Breaks</span><span class="metric-value" id="mOps">0 / 0</span></div>
         </div>
 
+        <div class="imagery-bar" id="imageryBar" hidden>
+          <label class="field field-compact">
+            <span>Imagery product (NASA GIBS)</span>
+            <select id="imgProductSelect" disabled><option>Loading NASA GIBS catalog…</option></select>
+          </label>
+          <div class="field field-compact">
+            <span>Imagery date (UTC)</span>
+            <div class="date-nav">
+              <button class="btn btn-sm" id="btnImgPrev" type="button" title="Previous date with imagery" aria-label="Previous available imagery date">◀</button>
+              <input type="date" id="imgDateInput" aria-label="Imagery date (UTC)" disabled>
+              <button class="btn btn-sm" id="btnImgNext" type="button" title="Next date with imagery" aria-label="Next available imagery date">▶</button>
+              <button class="btn btn-sm" id="btnImgLatest" type="button" title="Latest date GIBS lists for this product">Latest</button>
+            </div>
+          </div>
+          <div class="field field-compact">
+            <span>Map</span>
+            <div class="date-nav">
+              <button class="btn btn-sm" id="btnMapZoomIn" type="button" aria-label="Zoom in">+</button>
+              <button class="btn btn-sm" id="btnMapZoomOut" type="button" aria-label="Zoom out">−</button>
+              <button class="btn btn-sm" id="btnMapReset" type="button" title="Fit the monitored Nilgiris region">Nilgiris</button>
+            </div>
+          </div>
+          <label class="chk-inline"><input type="checkbox" id="chkMatchDate"> Hotspots acquired on imagery date only</label>
+        </div>
+        <p class="hint imagery-meta" id="imageryMeta" hidden>Loading NASA GIBS imagery catalog…</p>
+
         <div class="board-layout">
           <div class="canvas-wrap">
             <div class="canvas-frame" id="canvasFrame">
               <canvas id="gridCanvas" width="768" height="768" aria-label="Wildfire simulation grid" tabindex="0"></canvas>
+              <canvas id="satCanvas" width="768" height="768" aria-label="Satellite map: NASA GIBS imagery with NASA FIRMS hotspots (WGS-84)" tabindex="0" hidden></canvas>
               <div class="canvas-overlay" id="hoverOverlay">Hover a cell</div>
             </div>
             <div class="canvas-legend-row">
@@ -162,6 +201,7 @@
               <span class="legend-item"><span class="sw sw-asset"></span>Asset</span>
               <span class="legend-item"><span class="sw sw-risk"></span>Risk</span>
               <span class="legend-item"><span class="sw sw-unit"></span>Unit</span>
+              <span class="legend-item"><span class="sw sw-sat"></span>VIIRS hotspot (WGS-84)</span>
             </div>
           </div>
 
@@ -199,8 +239,85 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: results + adaption -->
+      <!-- RIGHT COLUMN: satellite + results + adaption -->
       <section class="col-right panel-stack">
+        <div class="panel" aria-labelledby="satellite-heading" id="satellitePanel">
+          <div class="panel-header">
+            <div>
+              <h2 id="satellite-heading">Satellite Intelligence</h2>
+              <span class="panel-sub">NASA FIRMS VIIRS NRT</span>
+            </div>
+            <span class="pill pill-muted" id="satPanelPill">CHECKING</span>
+          </div>
+          <div class="panel-body">
+            <div class="sat-meta-grid">
+              <div class="sat-kv"><span class="k">Provider reachable</span><span class="v" id="satReachable">—</span></div>
+              <div class="sat-kv"><span class="k">Last fetch (UTC)</span><span class="v" id="satLastFetch">Never</span></div>
+              <div class="sat-kv"><span class="k">Latest pass (UTC)</span><span class="v" id="satLatestObs">None</span></div>
+              <div class="sat-kv"><span class="k">Observation freshness</span><span class="v" id="satFreshness">—</span></div>
+              <div class="sat-kv"><span class="k">Stored observations</span><span class="v" id="satCount">0</span></div>
+              <div class="sat-kv"><span class="k">Active region (bbox)</span><span class="v" id="satBbox">76.45–76.95E, 11.15–11.55N</span></div>
+            </div>
+
+            <div class="sat-controls">
+              <label class="field field-compact">
+                <span>Window</span>
+                <select id="satHoursSelect">
+                  <option value="24">24 h</option>
+                  <option value="72" selected>72 h</option>
+                  <option value="168">7 d</option>
+                  <option value="">All stored</option>
+                </select>
+              </label>
+              <label class="field field-compact">
+                <span>Satellite</span>
+                <select id="satFilterSelect">
+                  <option value="">All VIIRS</option>
+                  <option value="N">S-NPP (N)</option>
+                  <option value="N20">NOAA-20 (N20)</option>
+                  <option value="N21">NOAA-21 (N21)</option>
+                </select>
+              </label>
+              <button class="btn btn-primary btn-sm" id="btnSatRefresh" type="button">Refresh FIRMS</button>
+            </div>
+
+            <p class="hint" id="satMessage">Checking backend satellite intelligence status…</p>
+            <p class="hint sat-caveat">Near-real-time (NRT) satellite overpass detections (~375 m nominal VIIRS pixel). Not continuous live imagery and never substituted with synthetic detections.</p>
+          </div>
+          <div class="panel-header panel-header-sub">
+            <h2>Recent Detections</h2>
+            <span class="panel-sub" id="satListMeta">0 shown</span>
+          </div>
+          <div class="sat-obs-list" id="satObsList">
+            <div class="history-item muted">No satellite observations loaded.</div>
+          </div>
+        </div>
+
+        <div class="panel" aria-labelledby="weather-heading" id="weatherPanel">
+          <div class="panel-header">
+            <div>
+              <h2 id="weather-heading">Weather Conditions</h2>
+              <span class="panel-sub">Open-Meteo (Ooty / Nilgiris)</span>
+            </div>
+            <span class="pill pill-muted" id="wxPanelPill">CHECKING</span>
+          </div>
+          <div class="panel-body">
+            <div class="sat-meta-grid">
+              <div class="sat-kv"><span class="k">Temperature</span><span class="v" id="wxTemp">—</span></div>
+              <div class="sat-kv"><span class="k">Rel. humidity</span><span class="v" id="wxHumidity">—</span></div>
+              <div class="sat-kv"><span class="k">Wind (10 m)</span><span class="v" id="wxWind">—</span></div>
+              <div class="sat-kv"><span class="k">Precipitation</span><span class="v" id="wxPrecip">—</span></div>
+              <div class="sat-kv"><span class="k">Observed (UTC)</span><span class="v" id="wxObserved">Never</span></div>
+              <div class="sat-kv"><span class="k">Freshness</span><span class="v" id="wxFreshness">—</span></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-sm" id="btnWxRefresh" type="button">Refresh Weather</button>
+            </div>
+            <p class="hint" id="wxMessage">Checking backend weather status…</p>
+            <div class="wx-forecast-list" id="wxForecastList"></div>
+          </div>
+        </div>
+
         <div class="panel" aria-labelledby="results-heading">
           <div class="panel-header">
             <h2 id="results-heading">Baseline vs Optimized</h2>
@@ -262,10 +379,10 @@
           </div>
           <div class="panel-body">
             <div class="scenario-meta" id="systemNotes">
-              <div><dt>Backend endpoints used</dt><dd>/api/health, /api/run, /api/benchmark</dd></div>
-              <div><dt>State/timeline API</dt><dd>Not available (placeholder playback)</dd></div>
-              <div><dt>Adaption trace API</dt><dd>Not available (demo/artifact view)</dd></div>
-              <div><dt>Physics ownership</dt><dd>Backend kernel (UI does not simulate)</dd></div>
+              <div><dt>Backend endpoints used</dt><dd>/api/health, /api/runs/*, /api/benchmark, /api/satellite/*, /api/weather/*</dd></div>
+              <div><dt>Simulation playback</dt><dd>Live backend frames when API online; labeled local demo fallback when offline</dd></div>
+              <div><dt>Satellite data</dt><dd>NASA FIRMS VIIRS NRT hotspots (~375 m, WGS-84, unaligned) · NASA GIBS daily Corrected Reflectance imagery (EPSG:4326)</dd></div>
+              <div><dt>Weather data</dt><dd>Open-Meteo current analysis + hourly forecast (UTC)</dd></div>
             </div>
             <p class="hint">This dashboard is frontend-only. It does not modify simulation logic, contracts, or backend modules.</p>
           </div>
