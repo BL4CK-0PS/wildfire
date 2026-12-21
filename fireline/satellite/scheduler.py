@@ -24,6 +24,31 @@ try:
 except ImportError:  # pragma: no cover - non-POSIX fallback
     fcntl = None  # type: ignore[assignment]
 
+try:
+    import msvcrt  # Windows
+except ImportError:
+    msvcrt = None  # type: ignore[assignment]
+
+# Windows byte-range locks are mandatory, so lock a byte well past the PID text.
+_WIN_LOCK_OFFSET = 1024
+
+
+def _lock_file(fh: Any) -> None:
+    """Take a non-blocking exclusive lock; raises OSError when another holder has it."""
+    if fcntl is not None:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    elif msvcrt is not None:
+        fh.seek(_WIN_LOCK_OFFSET)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+
+
+def _unlock_file(fh: Any) -> None:
+    if fcntl is not None:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    elif msvcrt is not None:
+        fh.seek(_WIN_LOCK_OFFSET)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+
 
 class SatelliteScheduler:
     """Single-thread periodic ingestion scheduler with bounded backoff and clean shutdown."""
@@ -63,14 +88,14 @@ class SatelliteScheduler:
             return self._role
 
     def _acquire_process_lock(self) -> bool:
-        if self.lock_path is None or fcntl is None:
+        if self.lock_path is None:
             return True
         try:
             self.lock_path.parent.mkdir(parents=True, exist_ok=True)
             fh = open(self.lock_path, "a+", encoding="utf-8")
             try:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
+                _lock_file(fh)
+            except OSError:
                 fh.close()
                 return False
             fh.seek(0)
@@ -89,8 +114,7 @@ class SatelliteScheduler:
         if fh is None:
             return
         try:
-            if fcntl is not None:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            _unlock_file(fh)
         except OSError:
             pass
         try:

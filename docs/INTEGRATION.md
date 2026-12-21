@@ -3,6 +3,20 @@
 Foundry (supervised MLP) and Adaptive (PPO) checkpoints now drive live runs through the same
 `SimulationOrchestrator` and authoritative kernel validator as every other policy.
 
+## Dashboard
+The React app (`frontend/`, `bun run dev`, or `./scripts/start.sh`) covers the whole API:
+
+| Area | What you can do | Endpoints |
+|---|---|---|
+| Run controls | Start, Pause, Resume, Step +1, Reset | `/api/runs/*` |
+| Sim Grid / Satellite map | NASA GIBS imagery by product and date, FIRMS dots, pan and zoom | `/api/satellite/imagery/*` |
+| Satellite Intelligence | Feed status, time and satellite filters, Refresh FIRMS | `/api/satellite/*` |
+| Weather Conditions | Current and forecast; "Use wind in scenario" | `/api/weather/*` |
+| Learned Intelligence | Model status, registries, promotions, policy compare | `/api/intelligence/*`, `/api/foundry/*`, `/api/adaptive/*`, `/api/forge/*` |
+
+FIRMS needs `NASA_FIRMS_MAP_KEY` on the backend. The newest imagery date can be blank until NASA fills it.
+The old static page in `frontend/index.html` is used only when Bun is unavailable.
+
 ## Policies
 | Policy id | Source | Notes |
 |---|---|---|

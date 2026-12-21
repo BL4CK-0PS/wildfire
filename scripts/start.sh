@@ -15,7 +15,8 @@ UI_HOST="${FIRELINE_UI_HOST:-127.0.0.1}"
 UI_PORT="${FIRELINE_UI_PORT:-8080}"
 
 VENV_PY="${PROJECT_DIR}/.venv/bin/python3"
-VENV_UVICORN="${PROJECT_DIR}/.venv/bin/uvicorn"
+# Windows (Git Bash) virtualenvs put the interpreter under Scripts/.
+[[ -x "${VENV_PY}" ]] || VENV_PY="${PROJECT_DIR}/.venv/Scripts/python.exe"
 PID_DIR="${PROJECT_DIR}/artifacts/run"
 LOG_DIR="${PROJECT_DIR}/artifacts/logs"
 API_PID_FILE="${PID_DIR}/backend.pid"
@@ -25,7 +26,7 @@ UI_LOG="${LOG_DIR}/frontend.log"
 
 mkdir -p "${PID_DIR}" "${LOG_DIR}"
 
-if [[ ! -x "${VENV_PY}" || ! -x "${VENV_UVICORN}" ]]; then
+if [[ ! -x "${VENV_PY}" ]]; then
   echo "ERROR: Virtual environment not ready at ${PROJECT_DIR}/.venv" >&2
   echo "Run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
   exit 1
@@ -97,17 +98,28 @@ if command -v setsid >/dev/null 2>&1; then
   DETACH_CMD="setsid nohup"
 fi
 
-${DETACH_CMD} "${VENV_UVICORN}" fireline.api:app \
+${DETACH_CMD} "${VENV_PY}" -m uvicorn fireline.api:app \
   --host "${API_HOST}" \
   --port "${API_PORT}" \
   >>"${API_LOG}" 2>&1 < /dev/null &
 API_PID=$!
 echo "${API_PID}" > "${API_PID_FILE}"
 
-${DETACH_CMD} "${VENV_PY}" -m http.server "${UI_PORT}" \
+# React dashboard (needs Bun + `bun install` in frontend/); otherwise the legacy static page.
+if command -v bun >/dev/null 2>&1 && [[ -d "${PROJECT_DIR}/frontend/node_modules" ]]; then
+  echo "[start] UI: React dashboard (Bun)."
+  (
+    cd "${PROJECT_DIR}/frontend"
+    HOST="${UI_HOST}" PORT="${UI_PORT}" API_BASE_URL="http://${API_HOST}:${API_PORT}" \
+      exec ${DETACH_CMD} bun src/index.ts >>"${UI_LOG}" 2>&1 < /dev/null
+  ) &
+else
+  echo "[start] UI: legacy static dashboard (install Bun and run 'bun install' in frontend/ for the React app)."
+  ${DETACH_CMD} "${VENV_PY}" -m http.server "${UI_PORT}" \
   --bind "${UI_HOST}" \
   --directory "${PROJECT_DIR}/frontend" \
   >>"${UI_LOG}" 2>&1 < /dev/null &
+fi
 UI_PID=$!
 echo "${UI_PID}" > "${UI_PID_FILE}"
 

@@ -202,31 +202,32 @@ def test_ppo_network_update_checkpoint_and_inference(tmp_path: Path) -> None:
     from fireline.adaptive.trainer import train_ppo_agent
     from fireline.forge.rollout import run_rollout
 
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     cfg = AdaptiveConfig(
         output_dir=str(tmp_path / "adp"),
         registry_db_path=str(tmp_path / "reg.sqlite3"),
         env=AdaptiveEnvConfig(planning_interval=2, max_ticks=8, seed=100),
-        ppo=PPOConfig(rollout_steps=16, total_updates=2, ppo_epochs=2, batch_size=8, device="cuda", checkpoint_every_updates=1),
+        ppo=PPOConfig(rollout_steps=16, total_updates=2, ppo_epochs=2, batch_size=8, device=device, checkpoint_every_updates=1),
     )
     rep = train_ppo_agent(cfg, model_id="ppo_smoke")
-    assert rep["device_used"] == "cuda"
+    assert rep["device_used"] == device
     assert rep["updates_completed"] == 2
     assert Path(rep["checkpoint_dir"], "weights.pt").exists()
     assert Path(rep["checkpoint_dir"], "optimizer.pt").exists()
 
-    # Verify model parameters ACTUALLY changed after optimizer updates on GPU
-    m_before, _, _, _ = load_adaptive_checkpoint(rep["checkpoint_dir"], device="cuda")
+    # Verify model parameters ACTUALLY changed after optimizer updates
+    m_before, _, _, _ = load_adaptive_checkpoint(rep["checkpoint_dir"], device=device)
     before_params = [p.detach().clone() for p in m_before.parameters()]
 
     # Resume test
     rep2 = train_ppo_agent(cfg, resume_from=rep["checkpoint_dir"], model_id="ppo_smoke")
     assert rep2["updates_completed"] == 4
-    m_after, _, _, _ = load_adaptive_checkpoint(rep2["checkpoint_dir"], device="cuda")
+    m_after, _, _, _ = load_adaptive_checkpoint(rep2["checkpoint_dir"], device=device)
     deltas = [float((a - b).abs().max().item()) for a, b in zip(m_after.parameters(), before_params)]
     assert max(deltas) > 0.0, "Model parameters did not change after PPO updates!"
 
     # Inference adapter on real SimulationKernel
-    adapter = AdaptiveInferenceAdapter(rep["checkpoint_dir"], device="cuda", deterministic=True)
+    adapter = AdaptiveInferenceAdapter(rep["checkpoint_dir"], device=device, deterministic=True)
     sc = generate_scenario(seed=99999, steps=8)
     roll = run_rollout(sc, adapter)
     assert roll.metrics["ticks_executed"] >= 1

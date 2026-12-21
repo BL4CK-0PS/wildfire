@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -323,7 +324,12 @@ def test_frontend_satellite_rendering_and_offline_behavior() -> None:
     app_js = Path(__file__).resolve().parent.parent / "frontend" / "app.js"
     proc = subprocess.run(
         [node, "-e", NODE_SCRIPT],
-        env={"APP_JS_PATH": str(app_js), "PATH": "/usr/bin:/bin"},
+        # Node on Windows aborts (CSPRNG assertion) without SystemRoot.
+        env={
+            "APP_JS_PATH": str(app_js),
+            "PATH": "/usr/bin:/bin",
+            **({"SystemRoot": os.environ["SystemRoot"]} if "SystemRoot" in os.environ else {}),
+        },
         capture_output=True,
         text=True,
         timeout=15,
