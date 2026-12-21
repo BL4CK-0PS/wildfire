@@ -4,9 +4,11 @@ interface TopBarProps {
   apiPill: { text: string; variant: PillVariant };
   modePill: { text: string; variant: PillVariant };
   simPill: { text: string; variant: PillVariant };
+  satPill: { text: string; variant: PillVariant };
+  wxPill: { text: string; variant: PillVariant };
 }
 
-export function TopBar({ apiPill, modePill, simPill }: TopBarProps) {
+export function TopBar({ apiPill, modePill, simPill, satPill, wxPill }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -39,6 +41,12 @@ export function TopBar({ apiPill, modePill, simPill }: TopBarProps) {
           </span>
           <span className={`pill pill-${simPill.variant}`} title="Simulation/playback status">
             {simPill.text}
+          </span>
+          <span className={`pill pill-${satPill.variant}`} title="NASA FIRMS satellite feed status">
+            {satPill.text}
+          </span>
+          <span className={`pill pill-${wxPill.variant}`} title="Open-Meteo weather feed status">
+            {wxPill.text}
           </span>
         </div>
         <div className="meta-cluster">

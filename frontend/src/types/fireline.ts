@@ -150,7 +150,7 @@ export interface ApiInfo {
 
 export interface LiveRunStatus {
   run_id: string;
-  status: "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+  status: "created" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
   current_tick: number;
   total_ticks: number;
   progress: number;
@@ -282,4 +282,22 @@ export interface CompareResponse {
   seeds: number[];
   results: CompareResultRow[];
   note: string;
+}
+
+export interface CheckpointInfo {
+  name: string;
+  model_id: string;
+  created_at: string | null;
+  has_weights: boolean;
+}
+
+export interface RegistryModel {
+  model_id: string;
+  status: string;
+}
+
+export interface Promotion {
+  candidate_model_id: string;
+  decision: string;
+  decided_at: string;
 }

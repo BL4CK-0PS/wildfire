@@ -24,6 +24,7 @@ interface ControlSidebarProps {
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
+  onStep: () => void;
   onReset: () => void;
   onRunBenchmark: () => void;
   onToggleLayer: (key: LayerKey, checked: boolean) => void;
@@ -62,6 +63,7 @@ export function ControlSidebar({
   onStart,
   onPause,
   onResume,
+  onStep,
   onReset,
   onRunBenchmark,
   onToggleLayer,
@@ -197,10 +199,10 @@ export function ControlSidebar({
         <div className="divider" />
 
         <div className="btn-row">
-          <button className="btn btn-primary" type="button" onClick={onLoadScenario}>
+          <button className="btn" type="button" onClick={onLoadScenario}>
             Load Scenario
           </button>
-          <button className="btn" type="button" onClick={onStart}>
+          <button className="btn btn-primary" type="button" onClick={onStart}>
             Start
           </button>
         </div>
@@ -210,6 +212,9 @@ export function ControlSidebar({
           </button>
           <button className="btn" type="button" onClick={onResume}>
             Resume
+          </button>
+          <button className="btn" type="button" onClick={onStep} title="Advance exactly one 10-min tick">
+            Step +1
           </button>
           <button className="btn" type="button" onClick={onReset}>
             Reset

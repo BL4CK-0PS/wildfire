@@ -18,6 +18,7 @@ async function servePublicFile(pathname: string): Promise<Response | null> {
 
 const server = serve({
   port: Number(process.env.PORT ?? 5173),
+  hostname: process.env.HOST ?? "127.0.0.1",
   routes: {
     "/api/*": async (req) => {
       const url = new URL(req.url);

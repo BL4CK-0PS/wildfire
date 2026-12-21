@@ -1,6 +1,9 @@
 import type {
   ApiInfo,
+  CheckpointInfo,
   CompareResponse,
+  Promotion,
+  RegistryModel,
   ForgeExperiment,
   IntelligenceStatus,
   LiveRunResult,
@@ -106,6 +109,7 @@ export async function createBackgroundRun(
   base: string,
   scenario: ScenarioPreset,
   cfg: RunConfig,
+  autoStart = true,
 ): Promise<{ run_id: string; status: string; message: string }> {
   return fetchJson(`${base}/api/runs`, {
     method: "POST",
@@ -113,6 +117,7 @@ export async function createBackgroundRun(
     body: JSON.stringify({
       scenario: buildMissionConfigPayload(scenario, cfg),
       policy: cfg.policy,
+      auto_start: autoStart,
     }),
   });
 }
@@ -189,4 +194,31 @@ export async function comparePolicies(
       moisture: cfg.moisture,
     }),
   });
+}
+
+export async function stepRun(base: string, runId: string): Promise<{ tick: number; status: string }> {
+  return fetchJson(`${base}/api/runs/${runId}/step`, { method: "POST" });
+}
+
+export async function resetRun(base: string, runId: string): Promise<void> {
+  await fetchJson(`${base}/api/runs/${runId}/reset`, { method: "POST" });
+}
+
+export async function startRun(base: string, runId: string): Promise<void> {
+  await fetchJson(`${base}/api/runs/${runId}/start`, { method: "POST" });
+}
+
+export async function getModelRegistry(
+  base: string,
+  family: "foundry" | "adaptive",
+): Promise<{ models: RegistryModel[]; checkpoints: CheckpointInfo[] }> {
+  return fetchJson(`${base}/api/${family}/models`);
+}
+
+export async function getPromotions(
+  base: string,
+  family: "foundry" | "adaptive",
+): Promise<Promotion[]> {
+  const res = await fetchJson<{ promotions: Promotion[] }>(`${base}/api/${family}/promotions`);
+  return res.promotions;
 }

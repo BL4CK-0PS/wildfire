@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { comparePolicies, getForgeExperiments, getIntelligenceStatus } from "../lib/api";
+import {
+  comparePolicies,
+  getForgeExperiments,
+  getIntelligenceStatus,
+  getModelRegistry,
+  getPromotions,
+} from "../lib/api";
 import { pct, policyLabel } from "../lib/normalizers";
 import type {
   ApiInfo,
   CompareResponse,
+  CheckpointInfo,
   ForgeExperiment,
   IntelligenceStatus,
+  Promotion,
   RunConfig,
 } from "../types/fireline";
 
@@ -28,6 +36,9 @@ export function IntelligencePanel({ apiInfo, config }: IntelligencePanelProps) {
   const [experiments, setExperiments] = useState<ForgeExperiment[]>([]);
   const [compare, setCompare] = useState<CompareResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [registry, setRegistry] = useState<
+    { family: string; checkpoints: CheckpointInfo[]; statuses: Record<string, string>; promotions: Promotion[] }[]
+  >([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,9 +50,20 @@ export function IntelligencePanel({ apiInfo, config }: IntelligencePanelProps) {
           getIntelligenceStatus(apiInfo.base),
           getForgeExperiments(apiInfo.base),
         ]);
+        const families = await Promise.all(
+          (["foundry", "adaptive"] as const).map(async (family) => {
+            const [m, promotions] = await Promise.all([
+              getModelRegistry(apiInfo.base, family),
+              getPromotions(apiInfo.base, family),
+            ]);
+            const statuses = Object.fromEntries(m.models.map((x) => [x.model_id, x.status]));
+            return { family, checkpoints: m.checkpoints, statuses, promotions };
+          }),
+        );
         if (!cancelled) {
           setStatus(s);
           setExperiments(e);
+          setRegistry(families);
           setError(null);
         }
       } catch (err) {
@@ -109,6 +131,29 @@ export function IntelligencePanel({ apiInfo, config }: IntelligencePanelProps) {
                 </div>
               )}
             </div>
+            {registry.map((r) => (
+              <details key={r.family}>
+                <summary>
+                  {r.family === "foundry" ? "Foundry" : "Adaptive"} models ({r.checkpoints.length})
+                </summary>
+                <ul className="feed-list">
+                  {r.checkpoints.map((c) => (
+                    <li key={c.name}>
+                      <strong>{c.name}</strong>
+                      <span>{r.statuses[c.model_id] ?? "not in registry"}</span>
+                    </li>
+                  ))}
+                  {r.promotions.map((p) => (
+                    <li key={`${p.candidate_model_id}-${p.decided_at}`}>
+                      <strong>
+                        {p.decision}: {p.candidate_model_id}
+                      </strong>
+                      <span>{p.decided_at.slice(0, 10)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
             <div className="btn-row compact">
               <button className="btn" type="button" onClick={runCompare} disabled={busy}>
                 {busy ? "Comparing…" : `Compare policies (seed ${config.seed})`}

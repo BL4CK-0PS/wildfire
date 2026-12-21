@@ -797,3 +797,194 @@ input[type="range"] {
     white-space: normal;
   }
 }
+
+/* Feeds, registry lists and satellite map */
+.feed-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.feed-list li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11px;
+}
+.feed-list span {
+  color: var(--ink-muted);
+  font-family: var(--mono);
+}
+.sat-map {
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.sat-map canvas {
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  cursor: grab;
+  touch-action: none;
+}
+.panel-body select,
+.sat-map select {
+  min-width: 0;
+  background: var(--bg-elev);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 6px;
+}
+.btn-row {
+  flex-wrap: wrap;
+}
+
+/* Tables must fit the narrow right column */
+.col-right .results-table {
+  min-width: 0;
+}
+.col-right .results-table th,
+.col-right .results-table td {
+  padding: 6px 3px;
+}
+.col-right .results-table th {
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Layout polish ---------------------------------------------------- */
+.topbar {
+  align-items: center;
+  padding: 8px 20px;
+}
+.topbar h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.topbar .eyebrow,
+.topbar .subtitle {
+  margin: 0;
+  font-size: 10px;
+}
+.topbar-right {
+  align-items: center;
+}
+.banner {
+  margin-top: 8px;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-color: var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-elev);
+  color: var(--ink-muted);
+}
+.workspace {
+  padding-top: 10px;
+}
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+button:focus-visible,
+canvas:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Side columns stay in view while the map column scrolls */
+@media (min-width: 901px) {
+  .workspace > :first-child {
+    position: sticky;
+    top: 8px;
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 1401px) {
+  .col-right {
+    position: sticky;
+    top: 8px;
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    scrollbar-width: thin;
+    align-content: start;
+  }
+}
+
+/* The square grid and map fit the screen height */
+/* Limit width, not height: a height cap would stretch the canvas. */
+.board-layout .canvas-wrap {
+  width: 100%;
+  max-width: max(360px, calc(100vh - 340px));
+  justify-self: center;
+}
+.sat-map canvas {
+  width: 100%;
+  max-width: max(360px, calc(100vh - 340px));
+}
+
+/* Right column tabs (spans the full width when the column wraps below) */
+.col-right {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tablist {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.tab {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 6px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tab:hover {
+  color: var(--ink);
+  background: var(--bg-elev);
+}
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+.tab-panel {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.tab-panel[hidden] {
+  display: none;
+}
+@media (min-width: 901px) and (max-width: 1400px) {
+  .col-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tab-panel {
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  }
+}
+
+/* Filters and map toolbar sit on one row */
+.btn-row select,
+.sat-map .btn-row select {
+  width: auto;
+  flex: 1 1 130px;
+}
+.sat-map .btn-row {
+  align-items: center;
+}

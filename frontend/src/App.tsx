@@ -23,7 +23,10 @@ import {
   getRunState,
   getRunStatus,
   pauseRun,
+  resetRun,
   resumeRun,
+  startRun,
+  stepRun,
   runLiveBenchmark,
   runLiveSingle,
 } from "./lib/api";
@@ -44,6 +47,12 @@ import { ResultsPanel } from "./components/ResultsPanel";
 import { AdaptionPanel } from "./components/AdaptionPanel";
 import { SystemNotesPanel } from "./components/SystemNotesPanel";
 import { IntelligencePanel } from "./components/IntelligencePanel";
+import { SatellitePanel } from "./components/SatellitePanel";
+import { SatelliteMap } from "./components/SatelliteMap";
+import { WeatherPanel } from "./components/WeatherPanel";
+import { useFeeds } from "./lib/useFeeds";
+import { Tabs } from "./components/Tabs";
+import { statePill } from "./lib/satellite";
 import "./index.css";
 
 const DEFAULT_LAYERS: LayerVisibility = {
@@ -132,6 +141,13 @@ export function App() {
   const [missionBusy, setMissionBusy] = useState(false);
 
   const currentFrame = frames[frameIndex] ?? null;
+
+  const feeds = useFeeds(apiInfo);
+  const [mapMode, setMapMode] = useState<"grid" | "satellite">("grid");
+  const feedPill = (label: string, st: { state: string; state_label: string } | null) => ({
+    text: `${label}: ${apiInfo.available ? st?.state_label ?? "CHECKING" : "OFFLINE"}`,
+    variant: (apiInfo.available ? statePill(st?.state) : "danger") as PillVariant,
+  });
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -507,10 +523,49 @@ export function App() {
     setActionStatus({ text: "Playback paused.", isError: false });
   };
 
+  const handleStep = async () => {
+    setPlaying(false);
+    if (!apiInfo.available || !apiInfo.supportsRunsApi || !scenario) {
+      setFrameIndex((i) => Math.min(i + 1, Math.max(0, frames.length - 1)));
+      setActionStatus({ text: "Stepped local demo frame (API offline).", isError: false });
+      return;
+    }
+    try {
+      stopPolling();
+      let runId = activeRunId;
+      if (!runId) {
+        runId = (await createBackgroundRun(apiInfo.base, scenario, config, false)).run_id;
+        setActiveRunId(runId);
+        setFrames([]);
+        setModePill({ text: "MODE: LIVE API RUN", variant: "ok" });
+        setFrameSourceLabel("FRAME: LIVE KERNEL");
+      }
+      const { tick, status } = await stepRun(apiInfo.base, runId);
+      const frame = normalizeLiveSnapshot(await getRunState(apiInfo.base, runId, true), scenario);
+      setFrames((prev) => {
+        const next = [...prev.filter((f) => f.tick < frame.tick), frame];
+        setFrameIndex(next.length - 1);
+        return next;
+      });
+      setSimPill({ text: `SIM: ${status.toUpperCase()}`, variant: status === "completed" ? "ok" : "warn" });
+      setActionStatus({ text: `Stepped to tick ${tick}.`, isError: false });
+    } catch (err) {
+      // A running job cannot be stepped; keep streaming it.
+      if (activeRunId) startLiveRunPolling(activeRunId, scenario);
+      setActionStatus({
+        text: `Step failed: ${err instanceof Error ? err.message : String(err)}`,
+        isError: true,
+      });
+    }
+  };
+
   const handleResume = async () => {
     if (activeRunId && apiInfo.supportsRunsApi) {
       try {
-        await resumeRun(apiInfo.base, activeRunId);
+        const { status } = await getRunStatus(apiInfo.base, activeRunId);
+        if (status === "created") await startRun(apiInfo.base, activeRunId);
+        else await resumeRun(apiInfo.base, activeRunId);
+        if (scenario) startLiveRunPolling(activeRunId, scenario);
         setSimPill({ text: "SIM: RUNNING (LIVE)", variant: "warn" });
         setActionStatus({ text: "Live simulation resumed.", isError: false });
       } catch (err) {
@@ -531,14 +586,19 @@ export function App() {
   const handleReset = async () => {
     stopPolling();
     setPlaying(false);
-    if (activeRunId && apiInfo.supportsRunsApi) {
+    if (activeRunId && apiInfo.supportsRunsApi && scenario) {
       try {
-        await cancelRun(apiInfo.base, activeRunId);
-      } catch {
-        // already terminal
+        await resetRun(apiInfo.base, activeRunId);
+        const frame = normalizeLiveSnapshot(await getRunState(apiInfo.base, activeRunId, true), scenario);
+        setFrames([frame]);
+        setFrameIndex(0);
+      } catch (err) {
+        setActionStatus({
+          text: `Reset failed: ${err instanceof Error ? err.message : String(err)}`,
+          isError: true,
+        });
+        return;
       }
-      setActiveRunId(null);
-      loadDemoFramesForPolicy(config.policy);
     } else {
       setFrameIndex(0);
     }
@@ -636,7 +696,7 @@ export function App() {
 
   return (
     <div className="app">
-      <TopBar apiPill={apiPill} modePill={modePill} simPill={simPill} />
+      <TopBar satPill={feedPill("SAT", feeds.satellite)} wxPill={feedPill("WX", feeds.weather)} apiPill={apiPill} modePill={modePill} simPill={simPill} />
 
       <div className="banner" role="status" aria-live="polite">
         <strong>{apiInfo.available ? "Backend API detected." : "Local demo playback active."}</strong>{" "}
@@ -661,6 +721,7 @@ export function App() {
           onStart={handleStart}
           onPause={handlePause}
           onResume={handleResume}
+          onStep={handleStep}
           onReset={handleReset}
           onRunBenchmark={handleRunBenchmark}
           onToggleLayer={(key: LayerKey, checked: boolean) =>
@@ -679,6 +740,19 @@ export function App() {
               </span>
             </div>
             <div className="panel-header-actions">
+              <div className="seg" role="group" aria-label="Map view">
+                {(["grid", "satellite"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`seg-btn ${mapMode === m ? "active" : ""}`}
+                    aria-pressed={mapMode === m}
+                    onClick={() => setMapMode(m)}
+                  >
+                    {m === "grid" ? "Sim Grid" : "Satellite map"}
+                  </button>
+                ))}
+              </div>
               <span
                 className={`pill ${frameSourceLabel.includes("LIVE") ? "pill-ok" : "pill-muted"}`}
               >
@@ -693,6 +767,14 @@ export function App() {
             scenario={scenario}
           />
 
+          {mapMode === "satellite" ? (
+            <SatelliteMap
+              base={apiInfo.base}
+              available={apiInfo.available}
+              hotspots={feeds.hotspots}
+              bbox={feeds.satellite?.default_bbox}
+            />
+          ) : (
           <div className="board-layout">
             <GridCanvas
               frame={currentFrame}
@@ -709,6 +791,7 @@ export function App() {
               selectedCell={selectedCell}
             />
           </div>
+          )}
 
           <TimelineBar
             tick={currentFrame?.tick ?? 0}
@@ -737,22 +820,55 @@ export function App() {
           />
         </section>
 
-        <section className="col-right panel-stack">
-          <ResultsPanel
-            sourceTab={resultsTab}
-            rows={activeBenchmarkRows}
-            dataSource={activeBenchmarkSource}
-            activePolicy={config.policy}
-            onSelectTab={setResultsTab}
+        <section className="col-right panel-stack" aria-label="Feeds, results and intelligence">
+          <Tabs
+            label="Side panels"
+            tabs={[
+              {
+                id: "feeds",
+                label: "Live feeds",
+                content: (
+                  <>
+                    <SatellitePanel feeds={feeds} available={apiInfo.available} />
+                    <WeatherPanel feeds={feeds} available={apiInfo.available} onUseWind={handleConfigChange} />
+                  </>
+                ),
+              },
+              {
+                id: "results",
+                label: "Results",
+                content: (
+                  <>
+                    <ResultsPanel
+                      sourceTab={resultsTab}
+                      rows={activeBenchmarkRows}
+                      dataSource={activeBenchmarkSource}
+                      activePolicy={config.policy}
+                      onSelectTab={setResultsTab}
+                    />
+                    <IntelligencePanel apiInfo={apiInfo} config={config} />
+                  </>
+                ),
+              },
+              {
+                id: "history",
+                label: "History",
+                content: (
+                  <AdaptionPanel
+                    items={historyItems}
+                    metaLabel={historyMeta}
+                    note={historyNote}
+                    isDemo={historyIsDemo}
+                  />
+                ),
+              },
+              {
+                id: "system",
+                label: "System",
+                content: <SystemNotesPanel apiInfo={apiInfo} activeRunId={activeRunId} />,
+              },
+            ]}
           />
-          <AdaptionPanel
-            items={historyItems}
-            metaLabel={historyMeta}
-            note={historyNote}
-            isDemo={historyIsDemo}
-          />
-          <IntelligencePanel apiInfo={apiInfo} config={config} />
-          <SystemNotesPanel apiInfo={apiInfo} activeRunId={activeRunId} />
         </section>
       </main>
 
