@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THE FIRELINE · Environmental Data</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="satellite/satellite.css">
+  <link rel="stylesheet" href="environment/env.css">
+</head>
+<body class="env-body">
+  <header class="sw-nav env-nav">
+    <a class="sw-brand" href="index.html" title="Operations dashboard"><span class="sw-brand-mark" aria-hidden="true">▲</span>THE FIRELINE</a>
+    <nav class="env-tabs" aria-label="Data workspaces">
+      <a href="satellite.html" class="env-tab">Satellite Imagery</a>
+      <a href="#thermal" class="env-tab" data-tab="thermal">Thermal Data</a>
+      <a href="#weather" class="env-tab" data-tab="weather">Weather</a>
+      <a href="#historical" class="env-tab" data-tab="historical">Historical Data</a>
+      <a href="#sources" class="env-tab" data-tab="sources">Data Sources</a>
+    </nav>
+    <div class="env-nav-status">
+      <span class="sw-status" id="apiStatus" data-state="loading"><span class="sw-dot" aria-hidden="true"></span><span id="apiStatusText">Connecting…</span></span>
+    </div>
+  </header>
+
+  <main class="env-main">
+    <div class="env-banner" id="banner" hidden role="alert"></div>
+
+    <!-- ============================== THERMAL ============================== -->
+    <section class="env-view" id="view-thermal" data-view="thermal" hidden>
+      <div class="env-filters" role="group" aria-label="Thermal filters">
+        <label>Satellite
+          <select id="thProduct">
+            <option value="MYD11A2.061">Aqua MODIS · MYD11A2 v6.1</option>
+            <option value="MOD11A2.061">Terra MODIS · MOD11A2 v6.1</option>
+          </select>
+        </label>
+        <div class="env-seg" role="radiogroup" aria-label="Day or night">
+          <button type="button" role="radio" aria-checked="true" data-part="day" class="is-on">Day</button>
+          <button type="button" role="radio" aria-checked="false" data-part="night">Night</button>
+        </div>
+        <label>Composite period <select id="thPeriod"><option value="">Loading…</option></select></label>
+        <label>Quality
+          <select id="thQuality">
+            <option value="ok">Produced (QA 00 or 01)</option>
+            <option value="good">Good only (QA 00)</option>
+            <option value="all">All values</option>
+          </select>
+        </label>
+        <button type="button" class="env-btn" id="thRefresh">Retrieve latest from NASA</button>
+      </div>
+      <div class="env-split">
+        <div class="env-map-card">
+          <div id="thMap" class="env-map" aria-label="Map of MODIS land surface temperature pixels"></div>
+          <div class="env-map-legend" id="thLegend" aria-label="Temperature legend"></div>
+          <div class="env-map-note" id="thMapNote"></div>
+        </div>
+        <aside class="env-side">
+          <h2 class="env-h">Land surface temperature</h2>
+          <p class="env-sub" id="thProductNote"></p>
+          <dl class="env-dl" id="thStats"></dl>
+          <h3 class="env-h3">Selected pixel</h3>
+          <dl class="env-dl" id="thPixel"><div><dt>Pixel</dt><dd>Click a pixel on the map</dd></div></dl>
+          <h3 class="env-h3">Quality (this period)</h3>
+          <div id="thQualityBars" class="env-qbars"></div>
+        </aside>
+      </div>
+      <div class="env-card">
+        <div class="env-card-head">
+          <h2 class="env-h">Region temperature history</h2>
+          <button type="button" class="env-link" data-table-for="thChart">Show table</button>
+        </div>
+        <p class="env-sub">Median land surface temperature of all monitoring-region pixels per 8-day composite (quality filter applied). Hover for min / median / max and valid-pixel share.</p>
+        <div id="thChart" class="env-chart"></div>
+      </div>
+    </section>
+
+    <!-- ============================== WEATHER ============================== -->
+    <section class="env-view" id="view-weather" data-view="weather" hidden>
+      <div class="env-filters">
+        <span class="env-kind" id="wxKind">Model estimate</span>
+        <span class="env-meta" id="wxMeta"></span>
+        <button type="button" class="env-btn" id="wxRefresh">Refresh from Open-Meteo</button>
+      </div>
+      <div class="env-tiles" id="wxTiles"></div>
+      <div class="env-grid2">
+        <div class="env-card"><div class="env-card-head"><h2 class="env-h">Temperature · next 48 h</h2><button type="button" class="env-link" data-table-for="wxTemp">Show table</button></div><div id="wxTemp" class="env-chart"></div></div>
+        <div class="env-card"><div class="env-card-head"><h2 class="env-h">Precipitation · next 48 h</h2><button type="button" class="env-link" data-table-for="wxRain">Show table</button></div><div id="wxRain" class="env-chart"></div></div>
+        <div class="env-card"><div class="env-card-head"><h2 class="env-h">Wind · next 48 h</h2><button type="button" class="env-link" data-table-for="wxWind">Show table</button></div><div id="wxWind" class="env-chart"></div></div>
+        <div class="env-card"><div class="env-card-head"><h2 class="env-h">Humidity &amp; cloud cover · next 48 h</h2><button type="button" class="env-link" data-table-for="wxHum">Show table</button></div><div id="wxHum" class="env-chart"></div></div>
+      </div>
+      <div class="env-card">
+        <h2 class="env-h">Daily forecast</h2>
+        <p class="env-sub" id="wxDailyNote"></p>
+        <div class="env-table-wrap"><table class="env-table" id="wxDaily"></table></div>
+      </div>
+    </section>
+
+    <!-- ============================== HISTORICAL ============================== -->
+    <section class="env-view" id="view-historical" data-view="historical" hidden>
+      <div class="env-filters">
+        <div class="env-seg" role="radiogroup" aria-label="Date range">
+          <button type="button" role="radio" data-days="7">7 days</button>
+          <button type="button" role="radio" data-days="30" class="is-on" aria-checked="true">30 days</button>
+          <button type="button" role="radio" data-days="90">90 days</button>
+        </div>
+        <label>From <input type="date" id="hiStart"></label>
+        <label>To <input type="date" id="hiEnd"></label>
+        <label>Reanalysis
+          <select id="hiModel"><option value="era5">ERA5 · 0.25°</option><option value="era5_land">ERA5-Land · 0.1°</option></select>
+        </label>
+        <label>Variable <select id="hiVar"></select></label>
+        <button type="button" class="env-btn" id="hiLoad">Load</button>
+      </div>
+      <div class="env-card">
+        <div class="env-card-head"><h2 class="env-h" id="hiTitle">Historical reanalysis</h2><button type="button" class="env-link" data-table-for="hiChart">Show table</button></div>
+        <p class="env-sub" id="hiMeta"></p>
+        <div id="hiChart" class="env-chart env-chart-tall"></div>
+        <p class="env-note" id="hiMissing"></p>
+      </div>
+      <div class="env-card">
+        <div class="env-card-head"><h2 class="env-h">Export this range</h2></div>
+        <p class="env-sub">Canonical records (one row per value, UTC timestamps, units, quality flags, source metadata) for the selected reanalysis and dates.</p>
+        <div class="env-row"><a class="env-btn" id="hiCsv" download>Download CSV</a><a class="env-btn" id="hiParquet" download>Download Parquet</a></div>
+      </div>
+    </section>
+
+    <!-- ============================== SOURCES ============================== -->
+    <section class="env-view" id="view-sources" data-view="sources" hidden>
+      <div class="env-card">
+        <div class="env-card-head"><h2 class="env-h">Collected datasets</h2><button type="button" class="env-btn" id="srcReload">Reload</button></div>
+        <p class="env-sub" id="srcRegion"></p>
+        <div class="env-table-wrap"><table class="env-table env-table-ds" id="srcTable"></table></div>
+      </div>
+      <div class="env-grid2">
+        <div class="env-card">
+          <h2 class="env-h">Collect now</h2>
+          <p class="env-sub">Retrieves from the real source, validates, de-duplicates and stores.</p>
+          <div class="env-collect">
+            <button type="button" class="env-btn" data-collect="weather_forecast">Weather: current + forecast</button>
+            <button type="button" class="env-btn" data-collect="thermal">Thermal: MODIS LST (last 120 days)</button>
+            <button type="button" class="env-btn" data-collect="historical">Historical: ERA5 last 30 days</button>
+            <button type="button" class="env-btn" data-collect="satellite_imagery">Imagery references (7 days)</button>
+          </div>
+          <pre class="env-pre" id="collectOut" aria-live="polite"></pre>
+        </div>
+        <div class="env-card">
+          <h2 class="env-h">Sources &amp; last retrieval</h2>
+          <div class="env-table-wrap"><table class="env-table" id="srcRetr"></table></div>
+        </div>
+      </div>
+      <div class="env-card">
+        <div class="env-card-head"><h2 class="env-h">ML delivery interface</h2><a class="env-link" id="mlSchemaLink" target="_blank" rel="noopener">Open schema (JSON)</a></div>
+        <p class="env-sub">Environmental fields for <code>fireline.contracts.MissionConfig</code>, validated against the contract. The ML system itself is not modified.</p>
+        <pre class="env-pre" id="mlOut"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="satellite/gibs-layer.js"></script>
+  <script src="environment/chart.js"></script>
+  <script src="environment/env.js"></script>
+</body>
+</html>

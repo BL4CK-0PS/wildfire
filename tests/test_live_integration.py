@@ -52,8 +52,16 @@ def test_gibs_capabilities_list_catalog_products(imagery: ImageryService) -> Non
     assert out["capabilities"]["stale"] is False
     assert len(available) >= 1
     for p in available:
-        assert p["tile_matrix_set"] == "250m" and p["max_level"] == 8
-        assert p["finest_deg_per_px"] == 0.002197265625
+        if p["coverage"] == "daily":  # MODIS/VIIRS Corrected Reflectance
+            assert p["tile_matrix_set"] == "250m" and p["max_level"] == 8
+            assert p["finest_deg_per_px"] == 0.002197265625
+        elif p["coverage"] == "acquisition":  # HLS 30 m products
+            assert p["tile_matrix_set"] == "31.25m" and p["max_level"] == 11 and p["format"] == "image/png"
+            assert p["finest_deg_per_px"] == 0.5625 / 2**11
+        else:  # thermal: VIIRS I5 brightness temperature (250m) or land surface temperature (1km)
+            assert p["composite"] == "thermal" and p["format"] == "image/png" and p["has_legend"] is True
+            expected = ("250m", 8) if "Brightness_Temp_BandI5" in p["id"] else ("1km", 6)
+            assert (p["tile_matrix_set"], p["max_level"]) == expected
         assert date.fromisoformat(p["latest_date"]) <= date.today()
 
 
@@ -77,6 +85,47 @@ def test_gibs_unadvertised_date_is_rejected(imagery: ImageryService) -> None:
     after_latest = date.fromordinal(date.fromisoformat(prod["latest_date"]).toordinal() + 30).isoformat()
     with pytest.raises(ImageryRequestError):
         imagery.get_tile(prod["id"], after_latest, 8, 69, 227)
+
+
+def test_gibs_connectivity_probe_is_real(imagery: ImageryService) -> None:
+    r = imagery.check_connectivity(force=True)
+    assert r["reachable"] is True and r["http_status"] == 200 and r["method"] == "HEAD"
+    assert r["target"].startswith("https://gibs.earthdata.nasa.gov/")
+
+
+def test_hls_region_coverage_measured_from_real_tiles(imagery: ImageryService) -> None:
+    """Sentinel-2 HLS: GIBS lists every day, but only acquisition days carry pixels over Ooty.
+
+    Asserts structure and honesty, not a particular count: a 30-day window must contain both
+    days with measured imagery and days without (5-day revisit), all measured without errors.
+    """
+    pid = "HLS_S30_Nadir_BRDF_Adjusted_Reflectance"
+    prods = {p["id"]: p for p in imagery.list_products()["products"]}
+    if not prods[pid]["available"]:
+        pytest.skip("HLS_S30 not listed in live GIBS capabilities")
+    cov = imagery.region_coverage(pid)
+    assert cov["level"] == 5 and len(cov["dates"]) == 30 and cov["errors"] == 0
+    fracs = [r["coverage_fraction"] for r in cov["dates"]]
+    assert all(0.0 <= f <= 1.0 for f in fracs)
+    assert any(f > 0 for f in fracs), "no Sentinel-2 pixels over the region in 30 days"
+    assert any(f == 0 for f in fracs), "every day covered contradicts the 5-day revisit"
+    best = max(cov["dates"], key=lambda r: r["coverage_fraction"])
+    # A real full-resolution tile on the best pass day is a PNG with transparency.
+    tile = imagery.get_tile(pid, best["date"], 11, 558, 1825)  # level-11 tile containing Ooty (76.70 E, 11.41 N)
+    assert tile.content_type == "image/png" and tile.body[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_thermal_legend_and_values_over_region(imagery: ImageryService) -> None:
+    """Real VIIRS I5 brightness temperature: NASA colormap in kelvin, tile pixels decode to classes."""
+    pid = "VIIRS_NOAA20_Brightness_Temp_BandI5_Day"
+    prods = {p["id"]: p for p in imagery.list_products()["products"]}
+    if not prods[pid]["available"]:
+        pytest.skip(f"{pid} not listed in live GIBS capabilities")
+    lg = imagery.get_legend(pid)
+    assert lg["units"] == "K" and len(lg["entries"]) >= 100 and lg["stale"] is False
+    assert len({tuple(e["rgb"]) for e in lg["entries"]}) == len(lg["entries"])  # exact colour -> one class
+    cov = imagery.region_coverage(pid, start=prods[pid]["latest_date"], end=prods[pid]["latest_date"])
+    assert cov["errors"] == 0 and 0.0 <= cov["dates"][0]["coverage_fraction"] <= 1.0
 
 
 needs_key = pytest.mark.skipif(not os.environ.get("NASA_FIRMS_MAP_KEY"), reason="NASA_FIRMS_MAP_KEY not set")

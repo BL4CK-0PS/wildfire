@@ -61,6 +61,25 @@ Live capabilities on 2026-12-20 (all in tile matrix set `250m`, levels 0–8, JP
 Date ranges contain real gaps (e.g. NOAA-20 has no imagery for 2022-01-13); the UI and the
 backend both reject unadvertised dates.
 
+Added 2026-12-22 (tile matrix set `31.25m`, levels 0–11, PNG with transparency; same
+0.5625°/2^z pyramid as `250m`, so it shares the map CRS):
+
+| Product (GIBS layer id) | Platform / instrument | Latest date listed | Note |
+|---|---|---|---|
+| `HLS_S30_Nadir_BRDF_Adjusted_Reflectance` | Sentinel-2A/B/C · MSI | 2026-12-19 | 30 m, 5-day revisit; blank where no scene was acquired |
+| `HLS_L30_Nadir_BRDF_Adjusted_Reflectance` | Landsat 8/9 · OLI | 2026-12-19 | 30 m, 8-day revisit; blank where no scene was acquired |
+
+GIBS lists **every** day for HLS, but over Ooty only acquisition days carry pixels (sampled
+2026-12-22: Sentinel-2 imaged the region on 13 of 30 days, Landsat on 4 of 30). The backend
+therefore **measures** per-date region coverage from the alpha channel of real GIBS tiles
+(`/coverage` endpoint, §6) and the UI only offers dates with measured coverage > 0. Facts are
+from the Worldview layer descriptions (`multi-mission/hls/HLS_[S|L]30_...md`): S30 sensor
+resolution 10/20/60 m resampled to 30 m; L30 30 m; both "approximately 2 - 4 days after
+satellite overpass". The RGB band mapping is **not documented** there, so the UI shows
+"Not available" for it. The OSM reference overlays (`Reference_Labels(_15m)`,
+`Reference_Features(_15m)`) were checked and return only empty tiles in EPSG:4326 (even over
+New York), so they are not offered.
+
 ### Resolution facts (sources)
 From the NASA Worldview layer descriptions (`nasa-gibs/worldview` repo,
 `config/default/common/config/metadata/layers/`), read for the Terra MODIS and S-NPP VIIRS files:
@@ -147,8 +166,10 @@ instrument, acquisition date/time/UTC timestamp, `bright_ti4`, `bright_ti5`, `br
 | GET | `/api/satellite/imagery/status` | Imagery health. Does not fetch. Includes capabilities age, last error and tile stats |
 | GET | `/api/satellite/imagery/products` | Verified product catalog with date ranges, tile matrices, resolution facts |
 | GET | `/api/satellite/imagery/products/{id}/dates?start&end` | Available dates in a ≤366-day window, newest first |
-| GET | `/api/satellite/imagery/metadata?product&date` | Availability, age, latest flag, bbox tile indices |
-| GET | `/api/satellite/imagery/tiles/{id}/{date}/{z}/{row}/{col}` | Validated tile proxy. Headers `X-Imagery-Cache` (`hit`/`miss`/`stale`), `X-Imagery-Fetched-At`, `X-Imagery-Date`, `X-Imagery-Product` |
+| GET | `/api/satellite/imagery/metadata?product&date` | Availability, age, latest flag, region tile indices (region from `GIBS_REGION_*`, no FIRMS dependency) |
+| GET | `/api/satellite/imagery/connectivity?force` | Active GIBS probe: HTTP HEAD of the capabilities URL, bypasses caches, result reused for 60 s |
+| GET | `/api/satellite/imagery/products/{id}/coverage?start&end` | HLS only: measured per-date fraction of the region with imagery pixels (≤62-day window, default last 30 days) |
+| GET | `/api/satellite/imagery/tiles/{id}/{date}/{z}/{row}/{col}` | Validated tile proxy. Headers `X-Imagery-Cache` (`hit`/`miss`/`stale`), `X-Imagery-Fetched-At`, `X-Imagery-Date`, `X-Imagery-Product`, `X-Imagery-Upstream` (the NASA GIBS URL the tile came from) |
 
 Imagery error codes: 404 for an unknown product, unadvertised date, invalid level/tile, or a
 GIBS 404 (`tile_not_found`); 422 for a malformed date; 502 for upstream errors or non-image
@@ -204,8 +225,12 @@ cd scripts/browser && npm install
 #     .venv/bin/uvicorn fireline.api:app --port 8001
 #   .venv/bin/python -m http.server 8081 --directory frontend
 FIRELINE_API_URL=http://127.0.0.1:8001 FIRELINE_UI_URL=http://127.0.0.1:8081 \
-  node verify_satellite.js ../../artifacts/verify/browser
+  node verify_satellite.js ../../artifacts/verify/browser      # dashboard satellite map
+FIRELINE_API_URL=http://127.0.0.1:8001 FIRELINE_UI_URL=http://127.0.0.1:8081 \
+  node verify_workspace.js ../../artifacts/verify/workspace    # Satellite Monitoring workspace
 ```
+For a run that proves tiles are fetched from NASA (not served from an earlier cache), start
+the verification API with an empty `GIBS_CACHE_DIR`.
 
 The frontend accepts `?api=http://host:port` to target a specific backend.
 
@@ -272,3 +297,88 @@ classifies both.
   there were none inside it during testing.
 - The browser test's alignment check must use the same plot padding constants as
   `MAP_PAD` in `frontend/app.js`.
+
+## 12. Satellite Monitoring workspace (`frontend/satellite.html`)
+
+A dedicated imagery-only page, linked from the dashboard header ("SATELLITE MONITORING ↗").
+It depends only on `/api/health` and `/api/satellite/imagery/*`: no FIRMS, fire-detection or
+simulation calls (checked from the browser's network log and the page source by
+`verify_workspace.js`). The dashboard's own satellite map (`app.js`, FIRMS overlay) is unchanged.
+
+**Map.** Leaflet 1.9.4, vendored in `frontend/vendor/leaflet/` (BSD-2-Clause, tarball integrity
+checked against the npm registry; works offline, no build step). `frontend/satellite/gibs-layer.js`
+defines a Leaflet CRS equal to the GIBS EPSG:4326 matrix sets: transformation
+`(1/144, 1.25, -1/144, 0.625)` with Leaflet's `256·2^z` scale gives `(lon+180)·2^z/0.5625` px,
+so Leaflet zoom z is GIBS TileMatrix z and Leaflet tile (x, y) is GIBS (TileCol, TileRow).
+`GibsLayer` loads tiles with `fetch` through the backend proxy: obsolete requests are aborted
+when tiles leave the view, object URLs are revoked on unload, each tile's real outcome is
+tracked (rendered / no imagery (404) / failed / stale cache), and missing tiles stay empty
+(no placeholder). Above the native level the display is enlarged and labelled as such.
+
+**Panels.** Product list grouped as daily natural colour (250 m), detailed passes (30 m) and
+burn-scar false colour (250 m), each with platform, instrument, resolution and latest date
+("Imagery ended …" when NASA lists nothing newer than 7 days). Date picker with ◀/▶ skipping
+gaps, "Latest", and a 30-day availability strip (HLS: shaded by measured region coverage;
+"Scan 30 earlier days" extends it). Layers: imagery on/off and opacity, region outline,
+lat/lon grid, and swipe comparison with a second product/date. Details panel shows only
+backend/GIBS values ("Not available" otherwise) with technical details behind a disclosure.
+
+**Status, kept separate:** NASA GIBS service (active probe), imagery metadata (capabilities
+fresh / cached copy / unavailable), selected product (listed by GIBS for the date), imagery
+tiles rendered (counts of decoded tiles), plus last successful retrieval, cache use
+(fetched from NASA now vs local cache vs stale) and the measured share of region pixels that
+carry imagery. The header label is `Connected`, `Loading`, `Unavailable` or `Error`; never "LIVE".
+
+**Responsive.** Three columns on desktop; details become a drawer under 1100 px; both panels
+become drawers under 820 px with the map full-width.
+
+### Verified 2026-12-22 (`verify_workspace.js`, Chromium, live NASA GIBS, cold cache)
+17/17 checks passed; evidence in `artifacts/verify/workspace/` (screenshots + `results.json`).
+- All 62 tile responses in the run were proxy cache misses, i.e. fetched from
+  `gibs.earthdata.nasa.gov` during the run (`X-Imagery-Upstream`).
+- Alignment at native level 8: 25/25 sample points pixel-identical to tiles downloaded
+  directly from NASA GIBS (median difference 0). Controls: shifting the reference by 1 px
+  (250 m) leaves only 6/25 exact matches; 20 px gives median 5.3, 60 px median 10.
+- Product switch (NOAA-20 → Aqua) and date switch (2026-12-22 → 2026-12-21) fetched new tiles
+  and changed the rendered pixels (median change 18 and 71).
+- Sentinel-2 HLS auto-selected 2026-12-18 (latest pass with ≥50% region coverage; measured
+  94.4%, 93% of drawn region pixels carry imagery); a no-pass date (2026-12-19, 0%) was refused.
+- Injected failures (browser request interception, labelled as injected): 404 tiles show
+  `Unavailable` with "No imagery here for this date"; aborted tiles and a failed probe show
+  `Error`; a 503 catalog keeps the panels and map usable and recovers on Retry.
+- No horizontal overflow at 1440×900, 1280×800, 1024×768, 768×1024, 390×844; drawers open
+  on top of the map. No console errors outside the injected-failure phase.
+
+### Workspace limitations
+- 250 m daily imagery is coarse for a ~54 × 44 km region: the default view is enlarged about
+  2.8× beyond native pixels (shown on the map). HLS gives 30 m but only on pass days, and
+  clouds are not masked (coverage means "pixels exist", not "cloud-free").
+- HLS coverage is measured at level 5 (~2 km pixels) for speed, so small partial-coverage
+  edges are approximate; the rendered-pixel figure is measured from the drawn tiles.
+- The connectivity probe measures one HEAD request; its latency varies (0.7–10 s observed)
+  and it does not prove every tile will load, which is why tile status is reported separately.
+- "Last successful retrieval" is the browser's receipt time of the latest tile; tiles served
+  from the local cache count, but stale-cache tiles are flagged as an error, never as current.
+
+## 13. Thermal (heat) imagery in the Satellite Monitoring workspace
+
+Group "Thermal · heat (temperature)" adds six GIBS layers (imagery only; FIRMS *Thermal_Anomalies* fire layers
+are deliberately not used):
+
+| Layer | Quantity | Matrix set (finest) | Notes from NASA layer descriptions |
+|---|---|---|---|
+| `VIIRS_NOAA20_Brightness_Temp_BandI5_Day` / `_Night`, `VIIRS_NOAA21_Brightness_Temp_BandI5_Day` | brightness temperature, K | 250m (level 8) | sensor 375 m, imagery 250 m, daily; top-of-atmosphere; "does not provide an accurate temperature of either clouds or the land surface, but it does show relative temperature differences"; clouds not masked |
+| `VIIRS_NOAA20_Land_Surface_Temp_Day` / `_Night` | land surface temperature, K | 1km (level 6) | TES with M14/M15/M16; sensor 750 m, imagery 1 km, daily |
+| `MODIS_Aqua_Land_Surface_Temp_Day` | land surface temperature, K | 1km (level 6) | sensor and imagery 1 km, daily (MYD11) |
+
+- The colour scale is NASA's own colormap (v1.3 XML from the layer's `ows:Metadata`), served by
+  `GET /api/satellite/imagery/products/{id}/legend` (cached 7 days, stale copy flagged).
+- The map legend is drawn from those classes; the pointer readout reads the exact source pixel of the native
+  tile and looks up its colour **exactly** in the colormap (no interpolation). Transparent = no value for that
+  date; unknown colour = "not decoded".
+- Dates are chosen from measured region coverage (PNG alpha), like HLS.
+- Verified in the browser: pointer value equals an independent decode of the pixel fetched directly from NASA
+  GIBS (e.g. 241,214,186 → class 297.9–298.5 K → 25.1 °C).
+
+Quantitative per-pixel land surface temperature with QC flags (MOD11A2/MYD11A2 v6.1) is provided by the
+environmental data module: see `docs/ENVIRONMENTAL_DATA.md`.

@@ -71,6 +71,10 @@ Key environment variables:
 | `NASA_FIRMS_DELAYED_HOURS` | `12.0` | Max acquisition age for `DELAYED` (older = `STALE`) |
 | `GIBS_ENABLED` | `true` | NASA GIBS imagery (no key needed) |
 | `GIBS_CACHE_DIR` | `artifacts/cache/gibs` | Tile + capabilities cache (empty value disables disk cache) |
+| `GIBS_REGION_WEST/SOUTH/EAST/NORTH` | `76.45/11.15/76.95/11.55` | Imagery monitoring region (independent of FIRMS) |
+| `ENV_SERVICE_ENABLED` | `true` | Environmental data provider (`/api/environment/*`) |
+| `ENV_COLLECTOR_ENABLED` | `false` | Background retrieval of forecast / thermal / reanalysis / imagery references |
+| `FIRELINE_ENV_DB_PATH` | `artifacts/environment/environment.db` | Environmental records database |
 | `GIBS_*` | see `.env.example` | Timeouts, cache TTLs, cache size |
 | `FIRELINE_DB_PATH` | `artifacts/fireline_runs.db` | SQLite path |
 | `FIRELINE_CORS_ORIGINS` | *(unset)* | Extra allowed browser origins, comma-separated |
@@ -140,7 +144,7 @@ Status codes:
 
 #### Other satellite endpoints
 - `GET /api/satellite/ingestions?limit=&status=` — ingestion audit history.
-- `GET /api/satellite/imagery/status` · `GET /api/satellite/imagery/products` · `GET /api/satellite/imagery/products/{id}/dates` · `GET /api/satellite/imagery/metadata?product=&date=` · `GET /api/satellite/imagery/tiles/{id}/{date}/{z}/{row}/{col}` — NASA GIBS imagery (see docs/SATELLITE_INTEGRATION.md).
+- `GET /api/satellite/imagery/status` · `GET /api/satellite/imagery/connectivity` · `GET /api/satellite/imagery/products` · `GET /api/satellite/imagery/products/{id}/dates` · `GET /api/satellite/imagery/products/{id}/coverage` · `GET /api/satellite/imagery/metadata?product=&date=` · `GET /api/satellite/imagery/tiles/{id}/{date}/{z}/{row}/{col}` — NASA GIBS imagery (see docs/SATELLITE_INTEGRATION.md).
 
 ### 6. Live Simulation Lifecycle API
 When the backend is online, the dashboard drives real kernel simulations persisted in SQLite (`runs`, `run_metrics`, and zlib-compressed `run_frames`):
@@ -159,6 +163,8 @@ When the backend is online, the dashboard drives real kernel simulations persist
 ### 8. Dashboard Usage
 - **Satellite Intelligence Panel (right column):** Displays provider reachability, last fetch time, latest acquisition timestamp, observation freshness badge, stored counts, time-window and satellite filters, `Refresh FIRMS` trigger, and clickable recent detections list.
 - **Map View Toggle:** Switch between `Sim Grid` (`64 × 64` simulation with optional unaligned WGS-84 satellite inset minimap) and `Satellite map`: real NASA GIBS imagery as the base layer (EPSG:4326) with NASA FIRMS hotspots at their WGS-84 coordinates; drag to pan, wheel/buttons to zoom, `Nilgiris` to reset. Product selector, date picker (only dates GIBS advertises; ◀/▶ skip gaps), `Latest`, and an "imagery date only" hotspot filter. Simulated fire is never drawn on the satellite map.
+- **Satellite Monitoring workspace (`satellite.html`, header link "SATELLITE MONITORING ↗"):** imagery-only Leaflet map of NASA GIBS products (daily 250 m VIIRS/MODIS, 30 m Sentinel-2/Landsat HLS on measured pass days), date strip, layer controls with swipe comparison, metadata and separate service / metadata / tile status. No FIRMS or simulation dependency. See docs/SATELLITE_INTEGRATION.md §12.
+- **Environmental Data workspace (`environment.html`, header link "ENVIRONMENTAL DATA ↗"):** Thermal Data (MODIS MOD11A2/MYD11A2 v6.1 land surface temperature per 1 km pixel with QC, day/night, history chart), Weather (Open-Meteo current model estimate, 48 h hourly and 7-day daily forecast), Historical Data (ERA5 / ERA5-Land reanalysis with CSV/Parquet export) and Data Sources (dataset catalogue, freshness, collect-now, ML delivery interface). API under `/api/environment/*`. See docs/ENVIRONMENTAL_DATA.md.
 - **Layer Toggle:** `Satellite hotspots (NASA FIRMS)` and `Satellite imagery (NASA GIBS)` toggle independently of all simulation layers.
 - **Inspection Panel:** Click any hotspot marker or detection row to inspect acquisition timestamp UTC, satellite/instrument, data source, confidence, FRP, brightness (`bright_ti4`/`bright_ti5`), scan/track, day/night, coordinates, and observation ID.
 
@@ -170,6 +176,7 @@ Background polling is enabled by default whenever `NASA_FIRMS_MAP_KEY` is config
 .venv/bin/python -m pytest -q            # unit/API/persistence/frontend tests: scripted HTTP, no network
 set -a && . ./.env && set +a
 FIRELINE_LIVE_TESTS=1 .venv/bin/python -m pytest tests/test_live_integration.py -v   # real NASA GIBS + FIRMS
+FIRELINE_LIVE_TESTS=1 .venv/bin/python -m pytest tests/test_live_environment.py -v  # real Open-Meteo + ORNL MODIS LST
 ```
 Real-browser verification (Chromium via playwright-core): see docs/SATELLITE_INTEGRATION.md §Testing.
 

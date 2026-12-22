@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satellite Monitoring — THE FIRELINE</title>
+  <meta name="description" content="NASA GIBS satellite imagery workspace for the Nilgiris / Ooty monitoring region.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="satellite/satellite.css">
+</head>
+<body class="sw">
+  <header class="sw-nav">
+    <div class="sw-nav-left">
+      <button class="sw-icon-btn sw-drawer-btn" id="btnOpenControls" type="button" aria-controls="controlPanel" aria-expanded="false" title="Imagery controls">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+        <span class="sr-only">Imagery controls</span>
+      </button>
+      <a class="sw-brand" href="index.html" title="Back to the operations dashboard">
+        <svg class="sw-brand-mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2C13.5 6 10.5 7.2 10.5 10.2C10.5 12.1 11.8 13.1 11.8 15.2C11.8 18.2 9.8 19.2 9.8 22C13.2 21.6 16 19.5 16 15.8C16 13.1 14.7 11.6 13.8 9.7C13.1 8.2 13.1 6.2 13.8 4.6C12.6 4.8 11.2 3.8 12 2Z" fill="#E8A15C"/>
+          <path d="M12 21.5C9.6 21.5 7.5 19.8 7.5 17.2C7.5 15.2 8.7 14.1 9.8 12.8C9.8 14.4 10.8 15.2 11.8 16.1C11.6 14.9 12.1 13.8 13 12.8C13.3 14.4 14.8 15.2 14.8 17.1C14.8 19.8 13.2 21.5 12 21.5Z" fill="#C8693F"/>
+        </svg>
+        <span class="sw-brand-name">THE FIRELINE</span>
+      </a>
+      <span class="sw-nav-sep" aria-hidden="true"></span>
+      <h1 class="sw-title">Satellite Monitoring</h1>
+      <nav class="sw-ws-tabs" aria-label="Data workspaces">
+        <a href="satellite.html" aria-current="page" class="is-on">Satellite Imagery</a>
+        <a href="environment.html#thermal">Thermal Data</a>
+        <a href="environment.html#weather">Weather</a>
+        <a href="environment.html#historical">Historical Data</a>
+        <a href="environment.html#sources">Data Sources</a>
+      </nav>
+    </div>
+    <div class="sw-nav-right">
+      <span class="sw-source" title="Imagery source: NASA Global Imagery Browse Services">
+        <span class="sw-source-label">Source</span> NASA GIBS
+      </span>
+      <span class="sw-status" id="navStatus" data-state="loading" role="status" aria-live="polite" title="Imagery retrieval status">
+        <span class="sw-dot" aria-hidden="true"></span><span id="navStatusText">Loading</span>
+      </span>
+      <span class="sw-last" id="navLast" title="Last time imagery was successfully received from the backend">
+        <span class="sw-last-label">Last retrieval</span> <span id="navLastText">—</span>
+      </span>
+      <a class="sw-nav-link" href="index.html">Operations dashboard</a>
+      <button class="sw-icon-btn sw-drawer-btn" id="btnOpenDetails" type="button" aria-controls="detailsPanel" aria-expanded="false" title="Imagery details and status">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>
+        <span class="sr-only">Imagery details and status</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="sw-body">
+    <!-- ======================= Imagery controls ======================= -->
+    <aside class="sw-panel sw-panel-left" id="controlPanel" aria-label="Imagery controls">
+      <div class="sw-panel-head">
+        <h2>Imagery</h2>
+        <button class="sw-icon-btn sw-drawer-close" type="button" data-close-drawer title="Close">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg><span class="sr-only">Close</span>
+        </button>
+      </div>
+      <div class="sw-panel-scroll">
+        <section class="sw-section" aria-labelledby="hProduct">
+          <h3 id="hProduct" class="sw-section-title">Satellite product</h3>
+          <div id="productList" class="sw-products" role="radiogroup" aria-labelledby="hProduct">
+            <p class="sw-muted" id="productListMsg">Loading the NASA GIBS product catalog…</p>
+          </div>
+        </section>
+
+        <section class="sw-section" aria-labelledby="hDate">
+          <h3 id="hDate" class="sw-section-title">Observation date</h3>
+          <div class="sw-date-row">
+            <button class="sw-btn sw-btn-icon" id="btnPrevDate" type="button" title="Previous date with imagery" aria-label="Previous date with imagery">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg>
+            </button>
+            <label class="sw-date-field">
+              <span class="sr-only">Observation date (UTC)</span>
+              <input type="date" id="dateInput" disabled>
+            </label>
+            <button class="sw-btn sw-btn-icon" id="btnNextDate" type="button" title="Next date with imagery" aria-label="Next date with imagery">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
+            </button>
+            <button class="sw-btn" id="btnLatestDate" type="button" title="Most recent date with imagery">Latest</button>
+          </div>
+          <div class="sw-strip" id="dateStrip" aria-label="Recent days: imagery availability"></div>
+          <div class="sw-strip-legend" id="dateStripLegend"></div>
+          <p class="sw-notice" id="dateNotice" role="alert" hidden></p>
+          <button class="sw-link-btn" id="btnScanOlder" type="button" hidden>Scan 30 earlier days for passes</button>
+        </section>
+
+        <section class="sw-section" aria-labelledby="hLayers">
+          <h3 id="hLayers" class="sw-section-title">Layers</h3>
+          <label class="sw-toggle">
+            <input type="checkbox" id="chkBase" checked>
+            <span class="sw-toggle-text"><strong>Satellite imagery</strong><small>Selected product and date</small></span>
+          </label>
+          <label class="sw-range" for="rngOpacity">
+            <span>Opacity</span>
+            <input type="range" id="rngOpacity" min="20" max="100" value="100" step="5">
+            <output id="outOpacity" for="rngOpacity">100%</output>
+          </label>
+          <label class="sw-toggle">
+            <input type="checkbox" id="chkRegion" checked>
+            <span class="sw-toggle-text"><strong>Monitoring region outline</strong><small>Nilgiris / Ooty</small></span>
+          </label>
+          <label class="sw-toggle">
+            <input type="checkbox" id="chkGrid">
+            <span class="sw-toggle-text"><strong>Latitude / longitude grid</strong><small>WGS-84 degrees</small></span>
+          </label>
+          <label class="sw-toggle">
+            <input type="checkbox" id="chkCompare">
+            <span class="sw-toggle-text"><strong>Compare with another image</strong><small>Swipe the divider on the map</small></span>
+          </label>
+          <div class="sw-compare" id="compareControls" hidden>
+            <label class="sw-field">
+              <span>Comparison product</span>
+              <select id="cmpProduct"></select>
+            </label>
+            <label class="sw-field">
+              <span>Comparison date</span>
+              <select id="cmpDate"></select>
+            </label>
+            <p class="sw-muted sw-small" id="cmpHint">Left of the divider: selected imagery. Right: comparison.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ============================ Map ============================ -->
+    <main class="sw-map-wrap" id="mapWrap">
+      <div id="map" class="sw-map" aria-label="Satellite imagery map. Drag to pan, scroll or use plus and minus keys to zoom." tabindex="0"></div>
+      <div class="sw-progress" id="mapProgress" hidden><span></span></div>
+      <div class="sw-map-banner" id="mapBanner" role="status" aria-live="polite" hidden></div>
+
+      <div class="sw-map-chip" id="mapChip" aria-live="polite">
+        <div class="sw-chip-product" id="chipProduct">Loading imagery…</div>
+        <div class="sw-chip-meta"><span id="chipDate">—</span><span class="sw-chip-sep" aria-hidden="true">·</span><span id="chipRes">—</span></div>
+        <div class="sw-chip-flag" id="chipFlag" hidden></div>
+      </div>
+
+      <div class="sw-toolbar" role="toolbar" aria-label="Map tools">
+        <button class="sw-tool" id="btnZoomIn" type="button" title="Zoom in" aria-label="Zoom in">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        </button>
+        <button class="sw-tool" id="btnZoomOut" type="button" title="Zoom out" aria-label="Zoom out">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+        </button>
+        <span class="sw-tool-sep" aria-hidden="true"></span>
+        <button class="sw-tool" id="btnHome" type="button" title="Back to the monitoring region" aria-label="Back to the monitoring region">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="5" width="12" height="10" rx="1"/><circle cx="10" cy="10" r="1.4"/></svg>
+        </button>
+        <button class="sw-tool" id="btnFullscreen" type="button" title="Full screen map" aria-label="Full screen map">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg>
+        </button>
+      </div>
+
+      <div class="sw-north" title="North is up (geographic latitude/longitude projection)" aria-label="North arrow">
+        <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3l6 17-6-4-6 4z"/></svg>
+        <span>N</span>
+      </div>
+
+      <div class="sw-coords" id="coords" aria-live="off">
+        <span id="coordText">Point at or tap the map for coordinates</span>
+        <span class="sw-coords-sep" aria-hidden="true">|</span>
+        <span id="zoomText">—</span>
+      </div>
+
+      <div class="sw-legend" id="mapLegend" hidden aria-label="Temperature colour scale">
+        <div class="sw-legend-title" id="legendTitle">Temperature</div>
+        <canvas id="legendBar" width="240" height="12" aria-hidden="true"></canvas>
+        <div class="sw-legend-ticks" id="legendTicks"></div>
+        <div class="sw-legend-value is-idle" id="valueText" aria-live="polite">Point at or tap the map to read a value</div>
+        <div class="sw-legend-note" id="legendNote"></div>
+      </div>
+
+      <div class="sw-divider" id="swipeDivider" hidden role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+        <span class="sw-divider-handle" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><path d="M8 6l-4 4 4 4M12 6l4 4-4 4"/></svg>
+        </span>
+        <span class="sw-divider-label sw-divider-left" id="swipeLeftLabel">Selected</span>
+        <span class="sw-divider-label sw-divider-right" id="swipeRightLabel">Comparison</span>
+      </div>
+
+      <div class="sw-map-message" id="mapMessage" hidden role="alert">
+        <h2 id="mapMessageTitle">Imagery unavailable</h2>
+        <p id="mapMessageText"></p>
+        <button class="sw-btn sw-btn-primary" id="btnRetry" type="button">Retry</button>
+      </div>
+    </main>
+
+    <!-- ==================== Details & status ==================== -->
+    <aside class="sw-panel sw-panel-right" id="detailsPanel" aria-label="Imagery details and status">
+      <div class="sw-panel-head">
+        <h2>Imagery details</h2>
+        <button class="sw-icon-btn sw-drawer-close" type="button" data-close-drawer title="Close">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg><span class="sr-only">Close</span>
+        </button>
+      </div>
+      <div class="sw-panel-scroll">
+        <section class="sw-section" aria-label="Selected imagery">
+          <dl class="sw-meta" id="metaList">
+            <div><dt>Product</dt><dd id="mdProduct">Not available</dd></div>
+            <div><dt>Satellite</dt><dd id="mdPlatform">Not available</dd></div>
+            <div><dt>Instrument</dt><dd id="mdInstrument">Not available</dd></div>
+            <div><dt>Observation date</dt><dd id="mdDate">Not available</dd></div>
+            <div><dt>Spatial resolution</dt><dd id="mdResolution">Not available</dd></div>
+            <div><dt>Measured quantity</dt><dd id="mdQuantity">Not available</dd></div>
+            <div><dt>Geographic coverage</dt><dd id="mdCoverage">Not available</dd></div>
+            <div><dt>Imagery source</dt><dd id="mdSource">Not available</dd></div>
+            <div><dt>Retrieval status</dt><dd id="mdRetrieval">Not available</dd></div>
+          </dl>
+          <p class="sw-desc" id="mdDescription"></p>
+          <details class="sw-details" id="mdAdvanced">
+            <summary>Technical details</summary>
+            <dl class="sw-meta sw-meta-compact">
+              <div><dt>GIBS layer</dt><dd id="mdLayerId" class="sw-mono">Not available</dd></div>
+              <div><dt>GIBS title</dt><dd id="mdTitle">Not available</dd></div>
+              <div><dt>Band combination</dt><dd id="mdBands">Not available</dd></div>
+              <div><dt>Sensor resolution</dt><dd id="mdSensorRes">Not available</dd></div>
+              <div><dt>Revisit</dt><dd id="mdRevisit">Not available</dd></div>
+              <div><dt>Latency</dt><dd id="mdLatency">Not available</dd></div>
+              <div><dt>Observation time</dt><dd id="mdObsNote">Not available</dd></div>
+              <div><dt>Colour scale</dt><dd id="mdColormap" class="sw-mono">Not available</dd></div>
+              <div><dt>Projection</dt><dd id="mdProjection">Not available</dd></div>
+              <div><dt>Tile matrix set</dt><dd id="mdTms" class="sw-mono">Not available</dd></div>
+              <div><dt>Native zoom level</dt><dd id="mdNative">Not available</dd></div>
+              <div><dt>Available dates</dt><dd id="mdRange">Not available</dd></div>
+              <div><dt>Region bounds</dt><dd id="mdBounds" class="sw-mono">Not available</dd></div>
+            </dl>
+          </details>
+        </section>
+
+        <section class="sw-section" aria-labelledby="hStatus">
+          <div class="sw-section-row">
+            <h3 id="hStatus" class="sw-section-title">Source status</h3>
+            <button class="sw-link-btn" id="btnCheckNow" type="button">Check now</button>
+          </div>
+          <ul class="sw-checks">
+            <li data-state="loading" id="stService">
+              <span class="sw-dot" aria-hidden="true"></span>
+              <div><strong>NASA GIBS service</strong><span id="stServiceText">Checking…</span></div>
+            </li>
+            <li data-state="loading" id="stMetadata">
+              <span class="sw-dot" aria-hidden="true"></span>
+              <div><strong>Imagery metadata</strong><span id="stMetadataText">Loading…</span></div>
+            </li>
+            <li data-state="loading" id="stProduct">
+              <span class="sw-dot" aria-hidden="true"></span>
+              <div><strong>Selected product</strong><span id="stProductText">Waiting for catalog…</span></div>
+            </li>
+            <li data-state="idle" id="stTiles">
+              <span class="sw-dot" aria-hidden="true"></span>
+              <div><strong>Imagery tiles rendered</strong><span id="stTilesText">Not started</span></div>
+            </li>
+          </ul>
+          <dl class="sw-meta sw-meta-compact">
+            <div><dt>Last successful retrieval</dt><dd id="stLast">Not available</dd></div>
+            <div><dt>Tile cache</dt><dd id="stCache">Not available</dd></div>
+            <div><dt>Region pixels with imagery</dt><dd id="stPixels">Not available</dd></div>
+            <div id="stTempRow" hidden><dt>Region temperature</dt><dd id="stTemp">Not available</dd></div>
+          </dl>
+        </section>
+
+        <section class="sw-section sw-about">
+          <h3 class="sw-section-title">About this imagery</h3>
+          <p>Images come from NASA's Global Imagery Browse Services (GIBS) and are fetched through this platform's backend, which caches them locally. Daily products are composites of each UTC day's satellite passes, not live video. Black areas in daily products and blank areas in 30 m products are places the satellite did not observe on that date.</p>
+          <p><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener noreferrer">NASA GIBS documentation</a></p>
+        </section>
+      </div>
+    </aside>
+    <div class="sw-backdrop" id="drawerBackdrop" hidden></div>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="satellite/gibs-layer.js"></script>
+  <script src="satellite/workspace.js"></script>
+</body>
+</html>

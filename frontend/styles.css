@@ -311,3 +311,4 @@ input[type="range"] { width: 100%; accent-color: #d97745; }
 #satCanvas { cursor: grab; touch-action: none; }
 #satCanvas:active { cursor: grabbing; }
 .pill[hidden] { display: none; }
+.workspace-link{text-decoration:none;align-self:center;white-space:nowrap}

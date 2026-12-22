@@ -54,6 +54,8 @@ from .satellite import (
     SatelliteService,
 )
 from .weather import WeatherConfig, WeatherService
+from .environment import EnvironmentConfig, EnvironmentService
+from .environment.routes import router as environment_router
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +79,7 @@ def create_app(
     weather_config: WeatherConfig | None = None,
     imagery_service: ImageryService | None = None,
     imagery_config: ImageryConfig | None = None,
+    environment_service: EnvironmentService | None = None,
 ) -> FastAPI:
     """Create and configure a FastAPI app with injected persistence and RunManager."""
     owns_store = store is None and run_manager is None
@@ -123,6 +126,13 @@ def create_app(
         if owns_imagery and warmup and resolved_imagery.config.enabled:
             # ~6 MB document; load off the request path so the first map view is fast.
             threading.Thread(target=_warm_imagery, name="fireline-gibs-warmup", daemon=True).start()
+        owns_env = environment_service is None
+        env_svc = environment_service
+        if env_svc is None and os.environ.get("ENV_SERVICE_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}:
+            env_svc = EnvironmentService(EnvironmentConfig.from_env(), imagery=resolved_imagery)
+        application.state.environment_service = env_svc
+        if owns_env and env_svc is not None:
+            env_svc.start_collector_if_enabled()
         application.state.store = resolved_store
         application.state.run_manager = resolved_manager
         application.state.satellite_service = resolved_satellite
@@ -130,6 +140,8 @@ def create_app(
         if owns_satellite and resolved_satellite is not None:
             resolved_satellite.start_scheduler_if_enabled()
         yield
+        if owns_env and env_svc is not None:
+            env_svc.shutdown()
         if owns_satellite and resolved_satellite is not None:
             resolved_satellite.shutdown()
         if owns_store and resolved_store is not None:
@@ -150,6 +162,8 @@ def create_app(
     application.state.satellite_service = resolved_satellite
     application.state.weather_service = resolved_weather
     application.state.imagery_service = resolved_imagery
+    application.state.environment_service = environment_service
+    application.include_router(environment_router)
 
     cors_origins = [
         "http://localhost:3000",
@@ -167,7 +181,7 @@ def create_app(
     application.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        expose_headers=["X-Imagery-Cache", "X-Imagery-Fetched-At", "X-Imagery-Date", "X-Imagery-Product"],
+        expose_headers=["X-Imagery-Cache", "X-Imagery-Fetched-At", "X-Imagery-Date", "X-Imagery-Product", "X-Imagery-Upstream"],
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -711,10 +725,42 @@ def create_app(
         product: str = Query(max_length=128),
         date: str = Query(max_length=10),
         img: ImageryService = Depends(get_imagery_service),
-        sat: SatelliteService = Depends(get_satellite_service),
     ) -> Any:
+        # The imagery subsystem has its own monitoring region (GIBS_REGION_*): no FIRMS dependency.
         try:
-            return await asyncio.to_thread(img.metadata, product, date, bbox=sat.config.bbox.to_dict())
+            return await asyncio.to_thread(img.metadata, product, date)
+        except ImageryError as exc:
+            return imagery_error_response(exc)
+
+    @application.get("/api/satellite/imagery/connectivity", tags=["Satellite Imagery"])
+    async def imagery_connectivity(
+        force: bool = Query(default=False),
+        img: ImageryService = Depends(get_imagery_service),
+    ) -> Any:
+        """Active NASA GIBS reachability probe (HTTP HEAD, bypasses caches; reused for 60 s)."""
+        try:
+            return await asyncio.to_thread(img.check_connectivity, force=force)
+        except ImageryError as exc:
+            return imagery_error_response(exc)
+
+    @application.get("/api/satellite/imagery/products/{product_id}/legend", tags=["Satellite Imagery"])
+    async def imagery_legend(product_id: str, img: ImageryService = Depends(get_imagery_service)) -> Any:
+        """NASA GIBS colour scale for a product (exact RGB -> value interval, units)."""
+        try:
+            return await asyncio.to_thread(img.get_legend, product_id)
+        except ImageryError as exc:
+            return imagery_error_response(exc)
+
+    @application.get("/api/satellite/imagery/products/{product_id}/coverage", tags=["Satellite Imagery"])
+    async def imagery_coverage(
+        product_id: str,
+        start: str | None = Query(default=None, max_length=10),
+        end: str | None = Query(default=None, max_length=10),
+        img: ImageryService = Depends(get_imagery_service),
+    ) -> Any:
+        """Measured per-date imagery coverage of the monitoring region (acquisition products only)."""
+        try:
+            return await asyncio.to_thread(img.region_coverage, product_id, start=start, end=end)
         except ImageryError as exc:
             return imagery_error_response(exc)
 
@@ -748,6 +794,7 @@ def create_app(
                 "X-Imagery-Fetched-At": tile.fetched_at,
                 "X-Imagery-Date": date,
                 "X-Imagery-Product": product_id,
+                "X-Imagery-Upstream": tile.upstream_url,
             },
         )
 

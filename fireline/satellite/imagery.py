@@ -33,6 +33,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
@@ -53,6 +55,12 @@ RECENT_DATE_WINDOW_DAYS = 2  # dates within N days of today UTC count as "still 
 DEFAULT_CACHE_DIR = Path("artifacts") / "cache" / "gibs"
 DEFAULT_CACHE_MAX_MB = 300.0
 MAX_DATES_WINDOW_DAYS = 366
+MAX_COVERAGE_WINDOW_DAYS = 62
+COVERAGE_MIN_REGION_PX = 24  # coverage is measured at the coarsest level giving the region >= this width
+COVERAGE_RECENT_DAYS = 10  # HLS dates can still be filled in for days after overpass
+COVERAGE_RECENT_TTL_S = 6 * 3600.0
+CONNECTIVITY_TTL_S = 60.0
+DEFAULT_REGION = (76.45, 11.15, 76.95, 11.55)  # W, S, E, N (Nilgiris / Ooty monitoring region)
 METERS_PER_DEGREE_CRS84 = 6378137.0 * 2.0 * 3.141592653589793 / 360.0
 OGC_PIXEL_SIZE_M = 0.00028  # standardized rendering pixel size used by WMTS ScaleDenominator
 
@@ -68,6 +76,42 @@ _MODIS_TC = "MODIS bands 1 (250 m), 4 and 3 (500 m); GIBS imagery resolution 250
 _MODIS_721 = "MODIS bands 7 (500 m), 2 and 1 (250 m); GIBS imagery resolution 250 m"
 _VIIRS_TC = "VIIRS bands I1 (375 m), M4 and M3 (750 m); GIBS imagery resolution 250 m"
 _VIIRS_M11 = "VIIRS bands M11 (750 m), I2 and I1 (375 m); GIBS imagery resolution 250 m"
+# HLS facts quoted from the Worldview layer descriptions
+# (config/default/common/config/metadata/layers/multi-mission/hls/HLS_[S|L]30_...md):
+# S30: MSI sensor resolution 10, 20 and 60 m, imagery resampled to 30 m, 5-day revisit;
+# L30: OLI sensor resolution 30 m, imagery 30 m, 8-day revisit; both appear in GIBS
+# approximately 2-4 days after overpass. The RGB band mapping is not documented there.
+_HLS_S30_RES = "MSI sensor resolution 10, 20 and 60 m; imagery resampled to 30 m"
+_HLS_L30_RES = "OLI sensor resolution 30 m; imagery resolution 30 m"
+_VIIRS_FULL = "Visible Infrared Imaging Radiometer Suite (VIIRS)"
+_MODIS_FULL = "Moderate Resolution Imaging Spectroradiometer (MODIS)"
+_TC_DESC = ("Natural colour, close to what the eye would see from orbit. Good for clouds, smoke plumes, "
+            "vegetation and terrain context.")
+_FC_DESC = ("False colour that separates burned land from naturally low vegetation or bare soil: "
+            "burn scars appear deep or bright red. Also highlights flooding.")
+_NRT_DAILY = "Near-real-time; each date is a daily composite of that UTC day's passes."
+# Thermal facts quoted from the Worldview layer descriptions (viirs/noaa20|noaa21/
+# VIIRS_*_Brightness_Temp_BandI5_{Day,Night}.md, viirs/noaa20/VIIRS_NOAA20_Land_Surface_Temp_*.md,
+# modis/aqua/MODIS_Aqua_Land_Surface_Temp_Day.md). Not stated there, so never claimed here:
+# the I5 wavelength, latency, overpass times, and the reason a land-surface pixel is blank.
+_BT_DESC = ("Thermal-infrared brightness temperature in kelvin, calculated from top-of-atmosphere radiances. "
+            "Shows relative warm and cool areas over clouds and clear land; NASA notes it is not an accurate "
+            "temperature of either clouds or the land surface.")
+_LST_DESC = ("Land surface temperature in kelvin: the temperature of the ground surface itself (not the air). "
+             "Only places with a valid retrieval on that date have values; other areas are blank.")
+_LATENCY_NOT_STATED = ""  # NASA's layer description does not state a latency
+
+
+def _thermal(layer_id: str, name: str, platform: str, instrument: str, *, kind: str, bands: str,
+             sensor_res: str, imagery_res: str, instrument_full: str) -> CatalogEntry:
+    return CatalogEntry(
+        layer_id, name, platform, instrument, "thermal", bands, sensor_res,
+        "Heat: relative temperature differences." if kind == "bt" else "Heat: ground surface temperature.",
+        description=_BT_DESC if kind == "bt" else _LST_DESC, instrument_full=instrument_full,
+        imagery_resolution=imagery_res, coverage="masked", revisit="Daily", latency=_LATENCY_NOT_STATED,
+        measurement="brightness_temperature" if kind == "bt" else "land_surface_temperature",
+    )
+_HLS_LATENCY = "Appears in NASA GIBS about 2-4 days after the satellite overpass."
 
 
 @dataclass(frozen=True)
@@ -82,27 +126,81 @@ class CatalogEntry:
     bands: str
     sensor_resolution: str
     intended_use: str
+    description: str = ""
+    instrument_full: str = ""
+    imagery_resolution: str = "250 m"
+    coverage: str = "daily"  # daily: global daily composite | acquisition: only dates/places a satellite imaged
+    revisit: str = "Daily (global coverage)"
+    latency: str = _NRT_DAILY
+    measurement: str = "reflectance"  # reflectance | brightness_temperature | land_surface_temperature
+
+
+def _viirs(layer_id: str, name: str, platform: str, tc: bool) -> CatalogEntry:
+    return CatalogEntry(
+        layer_id, name, platform, "VIIRS", "true_color" if tc else "false_color",
+        "I1 / M4 / M3" if tc else "M11 / I2 / I1", _VIIRS_TC if tc else _VIIRS_M11,
+        "Natural-colour context: clouds, smoke, terrain." if tc else "False colour: burn scars appear red/brown.",
+        description=_TC_DESC if tc else _FC_DESC, instrument_full=_VIIRS_FULL,
+    )
+
+
+def _modis(layer_id: str, name: str, platform: str, tc: bool) -> CatalogEntry:
+    return CatalogEntry(
+        layer_id, name, platform, "MODIS", "true_color" if tc else "false_color",
+        "1 / 4 / 3" if tc else "7 / 2 / 1", _MODIS_TC if tc else _MODIS_721,
+        "Natural-colour context: clouds, smoke, terrain." if tc else "False colour: burn scars appear red/brown.",
+        description=_TC_DESC if tc else _FC_DESC, instrument_full=_MODIS_FULL,
+    )
 
 
 CATALOG: tuple[CatalogEntry, ...] = (
-    CatalogEntry("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "NOAA-20 VIIRS True Color", "NOAA-20", "VIIRS",
-                 "true_color", "I1 / M4 / M3", _VIIRS_TC, "Natural-colour context: clouds, smoke, terrain."),
-    CatalogEntry("VIIRS_NOAA21_CorrectedReflectance_TrueColor", "NOAA-21 VIIRS True Color", "NOAA-21", "VIIRS",
-                 "true_color", "I1 / M4 / M3", _VIIRS_TC, "Natural-colour context: clouds, smoke, terrain."),
-    CatalogEntry("VIIRS_SNPP_CorrectedReflectance_TrueColor", "Suomi NPP VIIRS True Color", "Suomi NPP", "VIIRS",
-                 "true_color", "I1 / M4 / M3", _VIIRS_TC, "Natural-colour context: clouds, smoke, terrain."),
-    CatalogEntry("MODIS_Aqua_CorrectedReflectance_TrueColor", "Aqua MODIS True Color", "Aqua", "MODIS",
-                 "true_color", "1 / 4 / 3", _MODIS_TC, "Natural-colour context: clouds, smoke, terrain."),
-    CatalogEntry("MODIS_Terra_CorrectedReflectance_TrueColor", "Terra MODIS True Color", "Terra", "MODIS",
-                 "true_color", "1 / 4 / 3", _MODIS_TC, "Natural-colour context: clouds, smoke, terrain."),
-    CatalogEntry("VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1", "NOAA-20 VIIRS M11-I2-I1", "NOAA-20", "VIIRS",
-                 "false_color", "M11 / I2 / I1", _VIIRS_M11, "False colour: burn scars appear red/brown."),
-    CatalogEntry("VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1", "NOAA-21 VIIRS M11-I2-I1", "NOAA-21", "VIIRS",
-                 "false_color", "M11 / I2 / I1", _VIIRS_M11, "False colour: burn scars appear red/brown."),
-    CatalogEntry("MODIS_Aqua_CorrectedReflectance_Bands721", "Aqua MODIS Bands 7-2-1", "Aqua", "MODIS",
-                 "false_color", "7 / 2 / 1", _MODIS_721, "False colour: burn scars appear red/brown."),
-    CatalogEntry("MODIS_Terra_CorrectedReflectance_Bands721", "Terra MODIS Bands 7-2-1", "Terra", "MODIS",
-                 "false_color", "7 / 2 / 1", _MODIS_721, "False colour: burn scars appear red/brown."),
+    _viirs("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "NOAA-20 VIIRS True Color", "NOAA-20", True),
+    _viirs("VIIRS_NOAA21_CorrectedReflectance_TrueColor", "NOAA-21 VIIRS True Color", "NOAA-21", True),
+    _viirs("VIIRS_SNPP_CorrectedReflectance_TrueColor", "Suomi NPP VIIRS True Color", "Suomi NPP", True),
+    _modis("MODIS_Aqua_CorrectedReflectance_TrueColor", "Aqua MODIS True Color", "Aqua", True),
+    _modis("MODIS_Terra_CorrectedReflectance_TrueColor", "Terra MODIS True Color", "Terra", True),
+    CatalogEntry(
+        "HLS_S30_Nadir_BRDF_Adjusted_Reflectance", "Sentinel-2 HLS True Color (30 m)", "Sentinel-2", "MSI",
+        "true_color", "", _HLS_S30_RES, "Detailed natural colour on days a Sentinel-2 satellite passed over.",
+        description=("Harmonized Landsat Sentinel-2 (HLS) natural-colour reflectance from Sentinel-2. About 8x "
+                     "sharper than the daily products, but only available on days a satellite imaged the area; "
+                     "other days are blank."),
+        instrument_full="Multi-Spectral Instrument (MSI)", imagery_resolution="30 m", coverage="acquisition",
+        revisit="5-day revisit", latency=_HLS_LATENCY,
+    ),
+    CatalogEntry(
+        "HLS_L30_Nadir_BRDF_Adjusted_Reflectance", "Landsat 8/9 HLS True Color (30 m)", "Landsat 8/9", "OLI",
+        "true_color", "", _HLS_L30_RES, "Detailed natural colour on days a Landsat satellite passed over.",
+        description=("Harmonized Landsat Sentinel-2 (HLS) natural-colour reflectance from Landsat 8 and 9. About "
+                     "8x sharper than the daily products, but only available on days a satellite imaged the area; "
+                     "other days are blank."),
+        instrument_full="Operational Land Imager (OLI)", imagery_resolution="30 m", coverage="acquisition",
+        revisit="8-day revisit", latency=_HLS_LATENCY,
+    ),
+    _thermal("VIIRS_NOAA20_Brightness_Temp_BandI5_Day", "NOAA-20 VIIRS Thermal Infrared · Day", "NOAA-20", "VIIRS",
+             kind="bt", bands="I5", sensor_res="VIIRS band I5 375 m; GIBS imagery resolution 250 m",
+             imagery_res="250 m", instrument_full=_VIIRS_FULL),
+    _thermal("VIIRS_NOAA20_Brightness_Temp_BandI5_Night", "NOAA-20 VIIRS Thermal Infrared · Night", "NOAA-20", "VIIRS",
+             kind="bt", bands="I5", sensor_res="VIIRS band I5 375 m; GIBS imagery resolution 250 m",
+             imagery_res="250 m", instrument_full=_VIIRS_FULL),
+    _thermal("VIIRS_NOAA21_Brightness_Temp_BandI5_Day", "NOAA-21 VIIRS Thermal Infrared · Day", "NOAA-21", "VIIRS",
+             kind="bt", bands="I5", sensor_res="VIIRS band I5 375 m; GIBS imagery resolution 250 m",
+             imagery_res="250 m", instrument_full=_VIIRS_FULL),
+    _thermal("VIIRS_NOAA20_Land_Surface_Temp_Day", "NOAA-20 VIIRS Land Surface Temperature · Day", "NOAA-20", "VIIRS",
+             kind="lst", bands="M14 (8.55 µm) / M15 (10.76 µm) / M16 (12 µm), TES algorithm",
+             sensor_res="VIIRS sensor resolution 750 m; GIBS imagery resolution 1 km", imagery_res="1 km",
+             instrument_full=_VIIRS_FULL),
+    _thermal("VIIRS_NOAA20_Land_Surface_Temp_Night", "NOAA-20 VIIRS Land Surface Temperature · Night", "NOAA-20", "VIIRS",
+             kind="lst", bands="M14 (8.55 µm) / M15 (10.76 µm) / M16 (12 µm), TES algorithm",
+             sensor_res="VIIRS sensor resolution 750 m; GIBS imagery resolution 1 km", imagery_res="1 km",
+             instrument_full=_VIIRS_FULL),
+    _thermal("MODIS_Aqua_Land_Surface_Temp_Day", "Aqua MODIS Land Surface Temperature · Day", "Aqua", "MODIS",
+             kind="lst", bands="", sensor_res="MODIS sensor and imagery resolution 1 km", imagery_res="1 km",
+             instrument_full=_MODIS_FULL),
+    _viirs("VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1", "NOAA-20 VIIRS M11-I2-I1", "NOAA-20", False),
+    _viirs("VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1", "NOAA-21 VIIRS M11-I2-I1", "NOAA-21", False),
+    _modis("MODIS_Aqua_CorrectedReflectance_Bands721", "Aqua MODIS Bands 7-2-1", "Aqua", False),
+    _modis("MODIS_Terra_CorrectedReflectance_Bands721", "Terra MODIS Bands 7-2-1", "Terra", False),
 )
 CATALOG_BY_ID = {c.layer_id: c for c in CATALOG}
 DEFAULT_PRODUCT_ID = "VIIRS_NOAA20_CorrectedReflectance_TrueColor"
@@ -186,9 +284,18 @@ class ImageryConfig:
     archive_tile_ttl_s: float = DEFAULT_ARCHIVE_TILE_TTL_S
     cache_dir: Path | None = DEFAULT_CACHE_DIR
     cache_max_mb: float = DEFAULT_CACHE_MAX_MB
+    region: tuple[float, float, float, float] = DEFAULT_REGION  # west, south, east, north
 
     def __post_init__(self) -> None:
         validate_gibs_url(self.capabilities_url)
+        w, so, e, n = self.region
+        if not (-180.0 <= w < e <= 180.0 and -90.0 <= so < n <= 90.0):
+            raise ValueError(f"Invalid imagery region (west, south, east, north): {self.region!r}")
+
+    @property
+    def region_dict(self) -> dict[str, float]:
+        w, so, e, n = self.region
+        return {"west": w, "south": so, "east": e, "north": n}
 
     @classmethod
     def from_env(cls) -> "ImageryConfig":
@@ -207,7 +314,24 @@ class ImageryConfig:
             archive_tile_ttl_s=_env_float("GIBS_ARCHIVE_TILE_TTL_S", DEFAULT_ARCHIVE_TILE_TTL_S, 3600.0, 365 * 86400.0),
             cache_dir=cache_dir,
             cache_max_mb=_env_float("GIBS_CACHE_MAX_MB", DEFAULT_CACHE_MAX_MB, 10.0, 10000.0),
+            region=_region_from_env(),
         )
+
+
+def _region_from_env() -> tuple[float, float, float, float]:
+    names = ("GIBS_REGION_WEST", "GIBS_REGION_SOUTH", "GIBS_REGION_EAST", "GIBS_REGION_NORTH")
+    vals = []
+    for name, default in zip(names, DEFAULT_REGION):
+        raw = os.environ.get(name)
+        try:
+            vals.append(float(raw) if raw and raw.strip() else default)
+        except ValueError:
+            vals.append(default)
+    w, so, e, n = vals
+    if not (-180.0 <= w < e <= 180.0 and -90.0 <= so < n <= 90.0):
+        logger.warning("Ignoring invalid GIBS_REGION_* values; using the default monitoring region.")
+        return DEFAULT_REGION
+    return (w, so, e, n)
 
 
 # ----------------------------------------------------------------------
@@ -275,6 +399,7 @@ class LayerCapabilities:
     tile_template: str  # template containing {Time}
     default_date: date | None
     date_ranges: tuple[DateRange, ...]
+    colormap_url: str | None = None  # GIBS colormap XML (value <-> colour), from layer ows:Metadata
 
     def has_date(self, d: date) -> bool:
         return any(r.contains(d) for r in self.date_ranges)
@@ -397,6 +522,17 @@ def _parse_layer(elem: ET.Element, ident: str) -> LayerCapabilities | None:
     ranges = parse_time_values(values)
     if not ranges:
         return None
+    colormap_url = None
+    for md in elem.findall("ows:Metadata", _NS):
+        href = md.get("{http://www.w3.org/1999/xlink}href") or ""
+        role = md.get("{http://www.w3.org/1999/xlink}role") or ""
+        if "/colormaps/" in href and href.endswith(".xml"):
+            try:
+                validate_gibs_url(href)
+            except ValueError:
+                continue
+            if colormap_url is None or role.endswith("/1.3"):
+                colormap_url = href
     return LayerCapabilities(
         layer_id=ident,
         title=elem.findtext("ows:Title", namespaces=_NS) or ident,
@@ -405,7 +541,65 @@ def _parse_layer(elem: ET.Element, ident: str) -> LayerCapabilities | None:
         tile_template=template,
         default_date=default_date,
         date_ranges=ranges,
+        colormap_url=colormap_url,
     )
+
+
+# ----------------------------------------------------------------------
+# Colormaps (GIBS ColorMap v1.3 XML: exact RGB <-> value interval)
+# ----------------------------------------------------------------------
+_INTERVAL_RE = re.compile(r"^\s*([\[(])\s*([^,\s]*)\s*,\s*([^,\s]*)\s*([\])])\s*$")
+COLORMAP_TTL_S = 7 * 86400.0
+
+
+def _parse_bound(text: str) -> float | None:
+    t = text.strip().upper()
+    if t in ("", "-INF", "INF", "+INF"):
+        return None
+    return float(t)
+
+
+def parse_value_interval(text: str) -> tuple[float | None, float | None, bool, bool]:
+    """'(180.0,180.6]' -> (180.0, 180.6, False, True); a bare number is a closed point interval."""
+    m = _INTERVAL_RE.match(text or "")
+    if m:
+        return _parse_bound(m.group(2)), _parse_bound(m.group(3)), m.group(1) == "[", m.group(4) == "]"
+    v = float(text)
+    return v, v, True, True
+
+
+def parse_colormap(xml_bytes: bytes, *, source_url: str) -> dict[str, Any]:
+    """Parse a GIBS colormap into data classes and no-data colours. Raises ImageryUpstreamError."""
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError as exc:
+        raise ImageryUpstreamError(f"GIBS colormap XML is malformed: {exc}", code="colormap_malformed") from None
+    entries: list[dict[str, Any]] = []
+    nodata: list[dict[str, Any]] = []
+    title = units = None
+    for cmap in root.iter("ColorMap"):
+        for e in cmap.iter("ColorMapEntry"):
+            try:
+                rgb = [int(x) for x in (e.get("rgb") or "").split(",")]
+            except ValueError:
+                continue
+            if len(rgb) != 3:
+                continue
+            transparent = (e.get("transparent") or "false").lower() == "true"
+            if (e.get("nodata") or "false").lower() == "true" or e.get("value") is None:
+                nodata.append({"rgb": rgb, "transparent": transparent})
+                continue
+            try:
+                lo, hi, lo_inc, hi_inc = parse_value_interval(e.get("value") or "")
+            except ValueError:
+                continue
+            if title is None:
+                title, units = cmap.get("title"), cmap.get("units")
+            entries.append({"rgb": rgb, "min": lo, "max": hi, "min_inclusive": lo_inc, "max_inclusive": hi_inc,
+                            "transparent": transparent})
+    if not entries:
+        raise ImageryUpstreamError("GIBS colormap contains no value entries.", code="colormap_malformed")
+    return {"source_url": source_url, "title": title, "units": units, "entries": entries, "nodata": nodata}
 
 
 # ----------------------------------------------------------------------
@@ -431,12 +625,104 @@ def _default_http_get(url: str, timeout_s: float) -> tuple[int, bytes, dict[str,
         return int(exc.code), body, headers
 
 
+def _default_http_head(url: str, timeout_s: float) -> int:
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "TheFireline-Imagery/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            return int(resp.status)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        return int(exc.code)
+
+
 def _is_image(body: bytes, fmt: str) -> bool:
     if fmt == "image/jpeg":
         return body[:3] == b"\xff\xd8\xff"
     if fmt == "image/png":
         return body[:8] == b"\x89PNG\r\n\x1a\n"
     return False
+
+
+def png_alpha_coverage(body: bytes, x0: int, y0: int, x1: int, y1: int) -> tuple[int, int]:
+    """Count (pixels_with_alpha>0, pixels) inside the inclusive pixel rectangle of a PNG.
+
+    Minimal stdlib decoder for non-interlaced 8-bit PNGs (greyscale, RGB, palette, grey+alpha,
+    RGBA), which is what GIBS serves. Images without an alpha channel or tRNS chunk count as
+    fully covered. Raises ValueError for anything it cannot decode.
+    """
+    if body[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat, trns = 8, [], None
+    width = height = bit_depth = color_type = interlace = None
+    while pos + 8 <= len(body):
+        length = int.from_bytes(body[pos:pos + 4], "big")
+        ctype = body[pos + 4:pos + 8]
+        data = body[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            width, height = int.from_bytes(data[0:4], "big"), int.from_bytes(data[4:8], "big")
+            bit_depth, color_type, interlace = data[8], data[9], data[12]
+        elif ctype == b"tRNS":
+            trns = data
+        elif ctype == b"IDAT":
+            idat.append(data)
+        elif ctype == b"IEND":
+            break
+    if width is None or bit_depth != 8 or interlace != 0 or color_type not in (0, 2, 3, 4, 6):
+        raise ValueError("unsupported PNG layout")
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color_type]
+    x0, x1 = max(0, x0), min(width - 1, x1)
+    y0, y1 = max(0, y0), min(height - 1, y1)
+    total = max(0, x1 - x0 + 1) * max(0, y1 - y0 + 1)
+    if total == 0:
+        return 0, 0
+    if color_type in (0, 2) or (color_type == 3 and trns is None):
+        return total, total  # no transparency information: every pixel is data
+    raw = zlib.decompress(b"".join(idat))
+    stride = width * channels
+    prev = bytearray(stride)
+    covered = 0
+    off = 0
+    for y in range(height):
+        ftype = raw[off]
+        line = bytearray(raw[off + 1:off + 1 + stride])
+        off += 1 + stride
+        if ftype == 1:
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 0xFF
+        elif ftype == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif ftype == 3:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                b = prev[i]
+                c = prev[i - channels] if i >= channels else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pred = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pred) & 0xFF
+        elif ftype != 0:
+            raise ValueError("bad PNG filter")
+        prev = line
+        if y0 <= y <= y1:
+            for x in range(x0, x1 + 1):
+                if color_type == 6:
+                    alpha = line[x * 4 + 3]
+                elif color_type == 4:
+                    alpha = line[x * 2 + 1]
+                else:  # palette with tRNS
+                    idx = line[x]
+                    alpha = trns[idx] if idx < len(trns) else 255
+                if alpha:
+                    covered += 1
+        if y >= y1:
+            break
+    return covered, total
 
 
 # ----------------------------------------------------------------------
@@ -469,11 +755,19 @@ class ImageryService:
         config: ImageryConfig | None = None,
         *,
         http_get: HttpGetBytes | None = None,
+        http_head: Callable[[str, float], int] | None = None,
         now_fn: Callable[[], datetime] | None = None,
         monotonic_fn: Callable[[], float] = time.monotonic,
     ) -> None:
         self.config = config or ImageryConfig.from_env()
         self._http_get = http_get or _default_http_get
+        self._http_head = http_head or _default_http_head
+        self._connectivity: dict[str, Any] | None = None
+        self._connectivity_mono = 0.0
+        self._connectivity_lock = threading.Lock()
+        self._coverage: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._coverage_lock = threading.Lock()
+        self._coverage_loaded: set[str] = set()
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
         self._mono = monotonic_fn
         self._caps = _CapsState()
@@ -503,6 +797,7 @@ class ImageryService:
                         "format": v.format, "tile_template": v.tile_template,
                         "default_date": v.default_date.isoformat() if v.default_date else None,
                         "date_ranges": [[r.start.isoformat(), r.end.isoformat(), r.period_days] for r in v.date_ranges],
+                        "colormap_url": v.colormap_url,
                     } for k, v in snap.layers.items()
                 },
             }
@@ -527,6 +822,7 @@ class ImageryService:
                     format=v["format"], tile_template=v["tile_template"],
                     default_date=date.fromisoformat(v["default_date"]) if v["default_date"] else None,
                     date_ranges=tuple(DateRange(date.fromisoformat(a), date.fromisoformat(b), int(p)) for a, b, p in v["date_ranges"]),
+                    colormap_url=validate_gibs_url(v["colormap_url"]) if v.get("colormap_url") else None,
                 )
             return CapabilitiesSnapshot(layers=layers, tile_matrix_sets=tms, fetched_at=raw["fetched_at"], source_url=raw["source_url"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -600,8 +896,19 @@ class ImageryService:
             "bands": entry.bands,
             "sensor_resolution": entry.sensor_resolution,
             "intended_use": entry.intended_use,
-            "temporal_resolution": "daily (UTC data day composite of NRT granules)",
+            "description": entry.description or entry.intended_use,
+            "instrument_full": entry.instrument_full or entry.instrument,
+            "imagery_resolution": entry.imagery_resolution,
+            "coverage": entry.coverage,
+            "measurement": entry.measurement,
+            "revisit": entry.revisit,
+            "latency": entry.latency,
+            "temporal_resolution": {
+                "daily": "daily (UTC data day composite of NRT granules)",
+                "acquisition": "per acquisition (blank where/when the satellite did not image)",
+            }.get(entry.coverage, "daily (blank where there is no value for that date)"),
             "source": "NASA GIBS WMTS (EPSG:4326, best)",
+            "attribution": "Imagery: NASA Global Imagery Browse Services (GIBS), part of NASA ESDIS",
         }
         if layer is None:
             return {**base, "available": False, "unavailable_reason": "Not listed in live GIBS capabilities."}
@@ -614,6 +921,7 @@ class ImageryService:
             **base,
             "available": True,
             "unavailable_reason": None,
+            "has_legend": layer.colormap_url is not None,
             "title": layer.title,
             "format": layer.format,
             "tile_matrix_set": layer.tile_matrix_set,
@@ -636,6 +944,7 @@ class ImageryService:
         )
         return {
             "capabilities": self.capabilities_status(snap, stale),
+            "region": self.config.region_dict,
             "default_product": default_id,
             "products": products,
         }
@@ -659,8 +968,56 @@ class ImageryService:
             "enabled": self.config.enabled,
             "capabilities_loaded": st.snapshot is not None,
             **self.capabilities_status(),
+            "region": self.config.region_dict,
+            "cache": {
+                "enabled": self.config.cache_dir is not None,
+                "max_mb": self.config.cache_max_mb,
+                "recent_tile_ttl_seconds": self.config.recent_tile_ttl_s,
+                "archive_tile_ttl_seconds": self.config.archive_tile_ttl_s,
+                "recent_date_window_days": RECENT_DATE_WINDOW_DAYS,
+            },
+            "connectivity": dict(self._connectivity) if self._connectivity else None,
             "tile_stats": dict(self.stats),
         }
+
+    # ---------------- connectivity ----------------
+    def check_connectivity(self, *, force: bool = False) -> dict[str, Any]:
+        """Actively probe NASA GIBS (HTTP HEAD of the capabilities URL, no body transferred).
+
+        Bypasses every cache. Results are reused for CONNECTIVITY_TTL_S to avoid hammering GIBS.
+        """
+        if not self.config.enabled:
+            raise ImageryDisabledError("NASA GIBS imagery is disabled (GIBS_ENABLED=false).", code="disabled")
+        with self._connectivity_lock:
+            if (not force and self._connectivity is not None
+                    and (self._mono() - self._connectivity_mono) < CONNECTIVITY_TTL_S):
+                return {**self._connectivity, "reused": True}
+            url = self.config.capabilities_url
+            started = time.perf_counter()
+            status: int | None = None
+            error: str | None = None
+            try:
+                status = self._http_head(url, min(self.config.timeout_s, 15.0))
+                if status != 200:
+                    error = f"GIBS answered HTTP {status}."
+            except (TimeoutError, socket.timeout):
+                error = "Timed out contacting GIBS."
+            except urllib.error.URLError as exc:
+                error = ("Timed out contacting GIBS." if isinstance(exc.reason, (TimeoutError, socket.timeout))
+                         else f"Cannot reach GIBS: {str(exc.reason)[:160]}")
+            except OSError as exc:
+                error = f"Network error reaching GIBS: {type(exc).__name__}"
+            result = {
+                "reachable": status == 200,
+                "http_status": status,
+                "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+                "checked_at": self._now().isoformat(),
+                "target": url,
+                "method": "HEAD",
+                "error": error,
+            }
+            self._connectivity, self._connectivity_mono = result, self._mono()
+            return {**result, "reused": False}
 
     def _require_layer(self, product_id: str) -> tuple[LayerCapabilities, tuple[TileMatrix, ...], CapabilitiesSnapshot]:
         if not _LAYER_ID_RE.match(product_id or "") or product_id not in CATALOG_BY_ID:
@@ -710,6 +1067,7 @@ class ImageryService:
         }
 
     def metadata(self, product_id: str, date_str: str, *, bbox: dict[str, float] | None = None) -> dict[str, Any]:
+        bbox = bbox or self.config.region_dict
         layer, matrices, snap = self._require_layer(product_id)
         d = self.parse_date(date_str)
         entry = CATALOG_BY_ID[product_id]
@@ -727,8 +1085,18 @@ class ImageryService:
                 "no single acquisition time applies to the whole image. Areas not yet observed/processed are black."
             ),
         }
-        if bbox is not None:
-            out["tiles_for_bbox"] = self.tiles_for_bbox(matrices[-1], bbox)
+        out["region"] = bbox
+        out["tiles_for_bbox"] = self.tiles_for_bbox(matrices[-1], bbox)
+        if entry.coverage == "masked":
+            out["observation_time_note"] = (
+                "Daily GIBS layer; pixels with no value for this date are transparent (blank). Values are "
+                "temperatures in kelvin from NASA's colour scale (see the legend endpoint)."
+            )
+        if entry.coverage == "acquisition":
+            out["observation_time_note"] = (
+                "HLS imagery shows only the scenes a satellite acquired on this date; areas it did not image "
+                "are transparent (blank). Cloud is not masked."
+            )
         return out
 
     @staticmethod
@@ -739,6 +1107,211 @@ class ImageryService:
         r0 = int((m.top_left_lat - bbox["north"]) // span)
         r1 = int((m.top_left_lat - bbox["south"]) // span)
         return {"level": m.level, "col_min": c0, "col_max": c1, "row_min": r0, "row_max": r1, "tile_span_deg": span}
+
+    # ---------------- region coverage (acquisition products) ----------------
+    @staticmethod
+    def coverage_level(matrices: tuple[TileMatrix, ...], bbox: dict[str, float]) -> TileMatrix:
+        width = bbox["east"] - bbox["west"]
+        for m in matrices:
+            if width / m.deg_per_px >= COVERAGE_MIN_REGION_PX:
+                return m
+        return matrices[-1]
+
+    def _coverage_cache_file(self, product_id: str) -> Path | None:
+        return (self.config.cache_dir / "coverage" / f"{product_id}.json") if self.config.cache_dir else None
+
+    def _load_coverage_disk(self, product_id: str) -> None:
+        if product_id in self._coverage_loaded:
+            return
+        self._coverage_loaded.add(product_id)
+        path = self._coverage_cache_file(product_id)
+        if path is None or not path.exists():
+            return
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            today = self._now().date()
+            for key, rec in raw.items():
+                d = date.fromisoformat(rec["date"])
+                # Only settled (older) dates are trusted from disk; recent ones are re-measured.
+                if rec.get("status") == "ok" and (today - d).days > COVERAGE_RECENT_DAYS:
+                    self._coverage[key] = (float("-inf"), rec)
+        except (OSError, ValueError, KeyError, TypeError):
+            logger.warning("Ignoring unreadable GIBS coverage cache for %s.", product_id)
+
+    def _save_coverage_disk(self, product_id: str) -> None:
+        path = self._coverage_cache_file(product_id)
+        if path is None:
+            return
+        prefix = product_id + "|"
+        with self._coverage_lock:
+            data = {k: v[1] for k, v in self._coverage.items() if k.startswith(prefix) and v[1].get("status") == "ok"}
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            tmp.replace(path)
+        except OSError as exc:
+            logger.warning("Could not persist GIBS coverage cache: %s", type(exc).__name__)
+
+    def _measure_coverage(self, product_id: str, d: date, m: TileMatrix, bbox: dict[str, float]) -> dict[str, Any]:
+        t = self.tiles_for_bbox(m, bbox)
+        span, dpp = m.tile_span_deg, m.deg_per_px
+        covered = total = 0
+        tiles = 0
+        try:
+            for row in range(t["row_min"], t["row_max"] + 1):
+                for col in range(t["col_min"], t["col_max"] + 1):
+                    tile_w = m.top_left_lon + col * span
+                    tile_n = m.top_left_lat - row * span
+                    x0 = int((bbox["west"] - tile_w) / dpp)
+                    x1 = int((bbox["east"] - tile_w) / dpp)
+                    y0 = int((tile_n - bbox["north"]) / dpp)
+                    y1 = int((tile_n - bbox["south"]) / dpp)
+                    tile = self.get_tile(product_id, d.isoformat(), m.level, row, col)
+                    c, n = png_alpha_coverage(tile.body, x0, y0, x1, y1)
+                    covered, total, tiles = covered + c, total + n, tiles + 1
+        except ImageryNotFoundError:
+            return {"date": d.isoformat(), "status": "ok", "coverage_fraction": 0.0, "tiles": tiles,
+                    "note": "GIBS has no tile for this date (HTTP 404)."}
+        except ImageryError as exc:
+            return {"date": d.isoformat(), "status": "error", "coverage_fraction": None, "error": str(exc)[:200]}
+        except ValueError as exc:
+            return {"date": d.isoformat(), "status": "error", "coverage_fraction": None,
+                    "error": f"Could not decode tile: {exc}"}
+        frac = round(covered / total, 4) if total else 0.0
+        return {"date": d.isoformat(), "status": "ok", "coverage_fraction": frac, "tiles": tiles,
+                "measured_at": self._now().isoformat()}
+
+    def region_coverage(self, product_id: str, *, start: str | None = None, end: str | None = None) -> dict[str, Any]:
+        """Per-date fraction of the monitoring region that actually contains imagery pixels.
+
+        Only for acquisition products (HLS PNG layers), whose GIBS date list is daily but whose
+        tiles are transparent wherever/whenever no scene was acquired. Measured from the alpha
+        channel of real GIBS tiles at the coarsest level giving the region >= 24 px of width.
+        """
+        layer, matrices, snap = self._require_layer(product_id)
+        entry = CATALOG_BY_ID[product_id]
+        if entry.coverage not in ("acquisition", "masked") or layer.format != "image/png":
+            raise ImageryValidationError(
+                f"Region coverage is only measured for products with transparent no-data areas (PNG); "
+                f"{product_id} is a daily global composite.", code="coverage_not_supported")
+        latest = layer.latest_date
+        assert latest is not None
+        end_d = min(self.parse_date(end), latest) if end else latest
+        start_d = self.parse_date(start) if start else end_d - timedelta(days=29)
+        if start_d > end_d:
+            raise ImageryValidationError("start must be on or before end.", code="invalid_range")
+        if (end_d - start_d).days + 1 > MAX_COVERAGE_WINDOW_DAYS:
+            raise ImageryValidationError(f"Coverage window may not exceed {MAX_COVERAGE_WINDOW_DAYS} days.",
+                                         code="invalid_range")
+        bbox = self.config.region_dict
+        m = self.coverage_level(matrices, bbox)
+        bkey = "{west},{south},{east},{north}".format(**bbox)
+        today = self._now().date()
+        self._load_coverage_disk(product_id)
+
+        dates = []
+        d = end_d
+        while d >= start_d:
+            if layer.has_date(d):
+                dates.append(d)
+            d -= timedelta(days=1)
+
+        results: dict[date, dict[str, Any]] = {}
+        todo: list[date] = []
+        now_mono = self._mono()
+        for d in dates:
+            key = f"{product_id}|{d.isoformat()}|{bkey}|{m.level}"
+            with self._coverage_lock:
+                hit = self._coverage.get(key)
+            recent = (today - d).days <= COVERAGE_RECENT_DAYS
+            if hit is not None and hit[1].get("status") == "ok" and (not recent or now_mono - hit[0] < COVERAGE_RECENT_TTL_S):
+                results[d] = {**hit[1], "cached": True}
+            else:
+                todo.append(d)
+        if todo:
+            with ThreadPoolExecutor(max_workers=4, thread_name_prefix="gibs-coverage") as pool:
+                for d, rec in zip(todo, pool.map(lambda dd: self._measure_coverage(product_id, dd, m, bbox), todo)):
+                    key = f"{product_id}|{d.isoformat()}|{bkey}|{m.level}"
+                    if rec["status"] == "ok":
+                        with self._coverage_lock:
+                            self._coverage[key] = (self._mono(), rec)
+                    results[d] = {**rec, "cached": False}
+            self._save_coverage_disk(product_id)
+
+        items = [results[d] for d in dates]
+        ok = [r for r in items if r["status"] == "ok"]
+        with_data = [r for r in ok if (r["coverage_fraction"] or 0) > 0]
+        return {
+            "product": product_id,
+            "region": bbox,
+            "start": start_d.isoformat(),
+            "end": end_d.isoformat(),
+            "level": m.level,
+            "deg_per_px": m.deg_per_px,
+            "method": (f"Fraction of the region's pixels with non-zero alpha in GIBS tiles at level {m.level} "
+                       f"({m.deg_per_px:.6f} deg/px). Coverage means imagery pixels exist; cloud is not detected."),
+            "dates": items,  # newest first
+            "dates_with_imagery": [r["date"] for r in with_data],
+            "errors": sum(1 for r in items if r["status"] == "error"),
+            "capabilities_fetched_at": snap.fetched_at,
+        }
+
+    # ---------------- legend (colormap) ----------------
+    def get_legend(self, product_id: str) -> dict[str, Any]:
+        """NASA's colour scale for a product: exact RGB -> value interval (e.g. kelvin)."""
+        layer, _m, _snap = self._require_layer(product_id)
+        url = layer.colormap_url
+        if not url:
+            raise ImageryRequestError(f"GIBS lists no colormap for {product_id}.", code="no_legend")
+        validate_gibs_url(url)
+        now_mono = self._mono()
+        cache = getattr(self, "_colormaps", None)
+        if cache is None:
+            cache = self._colormaps = {}
+        hit = cache.get(url)
+        if hit is not None and now_mono - hit[0] < COLORMAP_TTL_S:
+            return {**hit[1], "product": product_id, "stale": False}
+        path = (self.config.cache_dir / "colormaps" / url.rsplit("/", 1)[-1]) if self.config.cache_dir else None
+        if hit is None and path is not None and path.exists():
+            try:
+                if time.time() - path.stat().st_mtime < COLORMAP_TTL_S:
+                    parsed = parse_colormap(path.read_bytes(), source_url=url)
+                    cache[url] = (now_mono, parsed)
+                    return {**parsed, "product": product_id, "stale": False}
+            except (OSError, ImageryError):
+                pass
+        try:
+            try:
+                status, body, _h = self._http_get(url, self.config.timeout_s)
+            except (TimeoutError, socket.timeout):
+                raise ImageryTimeoutError("Timed out fetching the GIBS colormap.", code="colormap_timeout") from None
+            except (urllib.error.URLError, OSError) as exc:
+                raise ImageryUpstreamError(f"Cannot reach GIBS for the colormap: {type(exc).__name__}",
+                                           code="colormap_unreachable") from None
+            if status != 200:
+                raise ImageryUpstreamError(f"GIBS colormap request failed (HTTP {status}).", code="colormap_http_error")
+            parsed = parse_colormap(body, source_url=url)
+        except ImageryError:
+            fallback = hit[1] if hit else None
+            if fallback is None and path is not None and path.exists():
+                try:
+                    fallback = parse_colormap(path.read_bytes(), source_url=url)
+                except (OSError, ImageryError):
+                    fallback = None
+            if fallback is not None:
+                return {**fallback, "product": product_id, "stale": True}
+            raise
+        cache[url] = (now_mono, parsed)
+        if path is not None:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_bytes(body)
+                tmp.replace(path)
+            except OSError as exc:
+                logger.warning("Could not cache GIBS colormap: %s", type(exc).__name__)
+        return {**parsed, "product": product_id, "stale": False}
 
     # ---------------- tiles ----------------
     def _tile_ttl(self, d: date) -> tuple[float, bool]:

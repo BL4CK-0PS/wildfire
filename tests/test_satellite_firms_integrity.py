@@ -39,9 +39,13 @@ from fireline.satellite.providers.nasa_firms import (
 
 KEY = "integrity_test_key_000000000000a"
 HEADER = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_ti5,frp,daynight\n"
-AVAIL = """data_id,min_date,max_date
-VIIRS_NOAA20_NRT,2026-10-01,2026-12-19
-VIIRS_NOAA21_NRT,2024-01-17,2026-12-19
+# The ingestion window is computed from the wall clock (fireline/satellite/ingestion.py), not the
+# service's injected clock, so the still-current sources must report data up to the real today;
+# otherwise this fixture silently turns into "ended source" data a few days after it was written.
+_REAL_TODAY = datetime.now(timezone.utc).date().isoformat()
+AVAIL = f"""data_id,min_date,max_date
+VIIRS_NOAA20_NRT,2026-10-01,{_REAL_TODAY}
+VIIRS_NOAA21_NRT,2024-01-17,{_REAL_TODAY}
 VIIRS_SNPP_NRT,2026-10-01,2026-11-02
 """
 NOW = datetime(2026, 12, 20, 0, 30, tzinfo=timezone.utc)

@@ -41,3 +41,6 @@ artifacts/cache/
 artifacts/verify/
 scripts/browser/node_modules/
 artifacts/*.scheduler.lock
+
+# Environmental data provider database
+artifacts/environment/
