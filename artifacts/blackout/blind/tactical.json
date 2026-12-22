@@ -1,0 +1,638 @@
+[
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C0828",
+        "target_row_col_north_up": [
+          51,
+          60
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C2075",
+        "target_row_col_north_up": [
+          31,
+          27
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 49,
+      "burned_cells": 59,
+      "wind_dir_deg": 258.389,
+      "wind_speed": 7.673
+    },
+    "cutoff_step": 18,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "C1",
+      "E2"
+    ],
+    "planned_resource_total": 29.0,
+    "rejected": [],
+    "scenario_id": "BLIND01",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C2466",
+        "target_row_col_north_up": [
+          25,
+          34
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C0130",
+        "target_row_col_north_up": [
+          61,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 175,
+      "burned_cells": 315,
+      "wind_dir_deg": 53.281,
+      "wind_speed": 8.579
+    },
+    "cutoff_step": 30,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "C1",
+      "E1"
+    ],
+    "planned_resource_total": 29.0,
+    "rejected": [],
+    "scenario_id": "BLIND01",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 10.0,
+        "target_cell_id": "C0130",
+        "target_row_col_north_up": [
+          61,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C0386",
+        "target_row_col_north_up": [
+          57,
+          2
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C0258",
+        "target_row_col_north_up": [
+          59,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 243,
+      "burned_cells": 1092,
+      "wind_dir_deg": 72.103,
+      "wind_speed": 8.419
+    },
+    "cutoff_step": 42,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "E2"
+    ],
+    "planned_resource_total": 39.0,
+    "rejected": [],
+    "scenario_id": "BLIND01",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 35.0,
+        "target_cell_id": "C3500",
+        "target_row_col_north_up": [
+          9,
+          44
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C0960",
+        "target_row_col_north_up": [
+          48,
+          0
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 303,
+      "burned_cells": 2008,
+      "wind_dir_deg": 332.609,
+      "wind_speed": 8.291
+    },
+    "cutoff_step": 54,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "C1",
+      "E1",
+      "E2"
+    ],
+    "planned_resource_total": 49.0,
+    "rejected": [],
+    "scenario_id": "BLIND01",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 35.0,
+        "target_cell_id": "C4051",
+        "target_row_col_north_up": [
+          0,
+          19
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C1984",
+        "target_row_col_north_up": [
+          32,
+          0
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 384,
+      "burned_cells": 2868,
+      "wind_dir_deg": 343.885,
+      "wind_speed": 6.706
+    },
+    "cutoff_step": 66,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "C1",
+      "E1",
+      "E2"
+    ],
+    "planned_resource_total": 49.0,
+    "rejected": [],
+    "scenario_id": "BLIND01",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C2199",
+        "target_row_col_north_up": [
+          29,
+          23
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C0040",
+        "target_row_col_north_up": [
+          63,
+          40
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 47,
+      "burned_cells": 73,
+      "wind_dir_deg": 262.228,
+      "wind_speed": 6.581
+    },
+    "cutoff_step": 18,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "C1",
+      "E2"
+    ],
+    "planned_resource_total": 29.0,
+    "rejected": [],
+    "scenario_id": "BLIND02",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 10.0,
+        "target_cell_id": "C0066",
+        "target_row_col_north_up": [
+          62,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C1119",
+        "target_row_col_north_up": [
+          46,
+          31
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 188,
+      "burned_cells": 499,
+      "wind_dir_deg": 138.492,
+      "wind_speed": 8.837
+    },
+    "cutoff_step": 30,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "E1",
+      "E2"
+    ],
+    "planned_resource_total": 24.0,
+    "rejected": [],
+    "scenario_id": "BLIND02",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C0570",
+        "target_row_col_north_up": [
+          55,
+          58
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C3998",
+        "target_row_col_north_up": [
+          1,
+          30
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 248,
+      "burned_cells": 1164,
+      "wind_dir_deg": 139.892,
+      "wind_speed": 9.23
+    },
+    "cutoff_step": 42,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "C1",
+      "E1"
+    ],
+    "planned_resource_total": 29.0,
+    "rejected": [],
+    "scenario_id": "BLIND02",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 35.0,
+        "target_cell_id": "C3605",
+        "target_row_col_north_up": [
+          7,
+          21
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C3486",
+        "target_row_col_north_up": [
+          9,
+          30
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 15.0,
+        "target_cell_id": "C0896",
+        "target_row_col_north_up": [
+          49,
+          0
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 276,
+      "burned_cells": 2043,
+      "wind_dir_deg": 352.655,
+      "wind_speed": 8.041
+    },
+    "cutoff_step": 54,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "C1",
+      "E2"
+    ],
+    "planned_resource_total": 64.0,
+    "rejected": [],
+    "scenario_id": "BLIND02",
+    "strategy": "risk_aware + uncertainty holds"
+  },
+  {
+    "assignments": [
+      {
+        "resource_cost": 35.0,
+        "target_cell_id": "C4043",
+        "target_row_col_north_up": [
+          0,
+          11
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 10.0,
+        "target_cell_id": "C3458",
+        "target_row_col_north_up": [
+          9,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C1728",
+        "target_row_col_north_up": [
+          36,
+          0
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 389,
+      "burned_cells": 2976,
+      "wind_dir_deg": 351.097,
+      "wind_speed": 6.801
+    },
+    "cutoff_step": 66,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "E1",
+      "E2"
+    ],
+    "planned_resource_total": 59.0,
+    "rejected": [],
+    "scenario_id": "BLIND02",
+    "strategy": "risk_aware + uncertainty holds"
+  }
+]
