@@ -1,0 +1,87 @@
+[
+  {
+    "assignments": [],
+    "context": {
+      "active_cells": 0,
+      "burned_cells": 37,
+      "wind_dir_deg": 250.286,
+      "wind_speed": 7.627
+    },
+    "cutoff_step": 18,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [],
+    "planned_resource_total": 0.0,
+    "rejected": [],
+    "scenario_id": "CAL01",
+    "strategy": "risk_aware"
+  },
+  {
+    "assignments": [],
+    "context": {
+      "active_cells": 0,
+      "burned_cells": 478,
+      "wind_dir_deg": 15.92,
+      "wind_speed": 9.273
+    },
+    "cutoff_step": 30,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [],
+    "planned_resource_total": 0.0,
+    "rejected": [],
+    "scenario_id": "CAL01",
+    "strategy": "risk_aware"
+  },
+  {
+    "assignments": [],
+    "context": {
+      "active_cells": 0,
+      "burned_cells": 1236,
+      "wind_dir_deg": 39.979,
+      "wind_speed": 9.969
+    },
+    "cutoff_step": 42,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [],
+    "planned_resource_total": 0.0,
+    "rejected": [],
+    "scenario_id": "CAL01",
+    "strategy": "risk_aware"
+  },
+  {
+    "assignments": [],
+    "context": {
+      "active_cells": 0,
+      "burned_cells": 2161,
+      "wind_dir_deg": 202.004,
+      "wind_speed": 8.567
+    },
+    "cutoff_step": 54,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [],
+    "planned_resource_total": 0.0,
+    "rejected": [],
+    "scenario_id": "CAL01",
+    "strategy": "risk_aware"
+  },
+  {
+    "assignments": [],
+    "context": {
+      "active_cells": 0,
+      "burned_cells": 2974,
+      "wind_dir_deg": 209.228,
+      "wind_speed": 7.06
+    },
+    "cutoff_step": 66,
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [],
+    "planned_resource_total": 0.0,
+    "rejected": [],
+    "scenario_id": "CAL01",
+    "strategy": "risk_aware"
+  }
+]

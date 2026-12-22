@@ -1,0 +1,47 @@
+{
+  "calibrated": true,
+  "checkpoints": [
+    {
+      "cutoff_step": 18,
+      "max_available_step_used": 18,
+      "scenario_id": "CAL01",
+      "thermal_packets_used": 2253,
+      "weather_packets_used": 352
+    },
+    {
+      "cutoff_step": 30,
+      "max_available_step_used": 30,
+      "scenario_id": "CAL01",
+      "thermal_packets_used": 3564,
+      "weather_packets_used": 525
+    },
+    {
+      "cutoff_step": 42,
+      "max_available_step_used": 42,
+      "scenario_id": "CAL01",
+      "thermal_packets_used": 4947,
+      "weather_packets_used": 699
+    },
+    {
+      "cutoff_step": 54,
+      "max_available_step_used": 54,
+      "scenario_id": "CAL01",
+      "thermal_packets_used": 6300,
+      "weather_packets_used": 905
+    },
+    {
+      "cutoff_step": 66,
+      "max_available_step_used": 66,
+      "scenario_id": "CAL01",
+      "thermal_packets_used": 7875,
+      "weather_packets_used": 1135
+    }
+  ],
+  "quarantine_counts": {
+    "thermal_packets.csv:duplicate": 1221,
+    "thermal_packets.csv:value_missing": 1977,
+    "thermal_packets.csv:value_out_of_range": 3168,
+    "weather_packets.csv:duplicate": 171,
+    "weather_packets.csv:no_usable_wind": 27
+  }
+}

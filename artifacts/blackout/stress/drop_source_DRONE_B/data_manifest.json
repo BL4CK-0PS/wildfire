@@ -1,0 +1,11 @@
+{
+  "checkpoints.csv": "822e009f9234b89cec03f8d5c046615c6830458cf98e1792b0cfb9ce3937db77",
+  "core_reference/historical_transitions.csv": "6d9e1701bd7a789b891dc5e61c5715a72f71d27877876ae40f7bffce459e3744",
+  "core_reference/resources.csv": "97c6b4686413ea65eed007c21b7bf5c688ba43d4c2e9709f4e134b7fab1e3d7b",
+  "core_reference/terrain.csv": "8429997840ac8ef97a2fe3c2a8e53d4553e62d5b45076f6bb939e1f9296e73ca",
+  "core_reference/weather.csv": "0754c27a5d2428b8646ae12b848071268e60338eb886f53a8ae46dabf18233ab",
+  "scenario_catalog.csv": "540100748f91166cc35e2cc0b4a731c93c2ec1f11d9a56a948f528502fc9f166",
+  "sensor_sources.csv": "89c02ed44e4312fccf2f9d032e92047094d2f8caa26d962314a6f44cbb246975",
+  "thermal_packets.csv": "1ab771d23b1eb62fd5d2da2c8622960797a455d2cf562829a221edbd40bf8071",
+  "weather_packets.csv": "038e5ea616394e53b2ee4a2889aa9b0b0474c5372277e16fe5e4cb5815347464"
+}

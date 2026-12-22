@@ -1,0 +1,33 @@
+{
+  "artifacts": {
+    "audit.json": "4cabe0ed9d4933a5ac2260be45df079a75177ef2100090e42628ff60d0aef5a0",
+    "baselines/filter_uncalibrated/CAL01_t018.csv": "87934b1590fbe83ac9832848b6c1f8e54a84a3d908a13854af07c0715b5f60b2",
+    "baselines/filter_uncalibrated/CAL01_t030.csv": "55a7f2069685d16a7f92471f9955ed579b62717977f1d1afd3d238820c08b5eb",
+    "baselines/filter_uncalibrated/CAL01_t042.csv": "889a3d7acd3ec3cf4d77faf8e242689797f1768d8f9e7658bff0ec1c2056172e",
+    "baselines/filter_uncalibrated/CAL01_t054.csv": "52fee24f266bbe0ba5b84bddef34af20128b3b8f925df5de3cd9755a862fdc8b",
+    "baselines/filter_uncalibrated/CAL01_t066.csv": "2fc96570d0cc47789a7560ca4cd2f2b96c43072d3afbfbab3f818247af35d189",
+    "baselines/reliability_fusion/CAL01_t018.csv": "12acfb2fb4bea2d7396e37ab18cfbaaad9e15aec93f10ccdab64a488a2748c58",
+    "baselines/reliability_fusion/CAL01_t030.csv": "476e915de2a54bb25fbca668a99cdc5efd7c6e3b65c3ec3571fbbfdb7d6a4a12",
+    "baselines/reliability_fusion/CAL01_t042.csv": "99e81dbbb7669f6cefb7f802eec607336e8dcf8f0325c927aa04967364727bae",
+    "baselines/reliability_fusion/CAL01_t054.csv": "e2479759310f29d11437fd09f7d31cd164103c681856626c0225cf613d9d49c5",
+    "baselines/reliability_fusion/CAL01_t066.csv": "82c3817b5c02bd108d364c7c0705ab77bf4d1725c986555f79ebcb1584861a02",
+    "baselines/thermal_threshold/CAL01_t018.csv": "44b840b0610742d6a201043f85c257df14f10d69cfc337e6c9473fa9660b7e50",
+    "baselines/thermal_threshold/CAL01_t030.csv": "69f43614807dcdeb1cdeaf86f06429cff9defc666558cb4b6730e9766c6bb084",
+    "baselines/thermal_threshold/CAL01_t042.csv": "a8bdd3e007e39ffab269d7346c4014ba28a2fc8cf2d0ca7078b37dd6626550bb",
+    "baselines/thermal_threshold/CAL01_t054.csv": "ea1f3b4ffd82ffa66611ba75a07bc6007af1edb5143459a8b899978963066300",
+    "baselines/thermal_threshold/CAL01_t066.csv": "d6d0f6345c4a95c6f51e53b98f740c8e7bf25da1d56c3e6a4ff51b983cb87d69",
+    "calibration.json": "d8dc78928942df46d8830dc4c39cb05759f8135790c2fb86e920b2c66f03b7bc",
+    "config.json": "2f4839e3f25863e64f03d38710d93d027f87cb76d295d984049d89efa4eb5d08",
+    "data_manifest.json": "479661fcf86ee13045d4fa611d5154c7a6756df088a25878bba73f31100b06d0",
+    "predictions/CAL01_t018.csv": "31224089e16ea2108d2ab4299bc245edd740a2f150b6002fdb7836b2c3261bdc",
+    "predictions/CAL01_t030.csv": "9fad0ce5bfd70d66a34d8b7eb8a482b34901e2d84fae0df2c58138510af1e852",
+    "predictions/CAL01_t042.csv": "566b1956d4cab839b8e020cde66f88f62abc936dafa0e36a999e092cfe428073",
+    "predictions/CAL01_t054.csv": "6e3aca81b4a793021c99e098d0dbd35c953c995e758b6eb2bdb46f6828d245a7",
+    "predictions/CAL01_t066.csv": "797cd87715e941122dc349c32253d6c5a8c9a389369143b5db4757e3a15d1757",
+    "quarantine.csv": "99310c9ad1abc70f041dc0d7d5fcf2da3fc4793412e7cb74ec67e6b5cbe0bfac",
+    "tactical.json": "42a8bd9d63d31ce1bda59f42c07dfce367878bd818aa326039ec72834c0f92d3",
+    "uncertainty_summary.json": "74ab92e1e2333b08c3f71f69595d270bc1250ccced6cb08b0ff0b01473a77a97"
+  },
+  "model_version": "blackout-0.1.0",
+  "seed": 7
+}

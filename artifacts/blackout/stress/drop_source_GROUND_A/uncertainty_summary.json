@@ -1,0 +1,77 @@
+[
+  {
+    "coverage_ever": 0.48431876606683805,
+    "coverage_recent": 0.2136246786632391,
+    "cutoff_step": 18,
+    "expected_affected_cells": 88.71790855778471,
+    "expected_new_30m": 73.86463832324017,
+    "expected_new_60m": 173.55478422078943,
+    "mean_uncertainty_30m": 0.32790780958466104,
+    "mean_uncertainty_60m": 0.42563950710410753,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -7.18,
+      -2.573
+    ]
+  },
+  {
+    "coverage_ever": 0.5953727506426735,
+    "coverage_recent": 0.12596401028277635,
+    "cutoff_step": 30,
+    "expected_affected_cells": 637.1841280405113,
+    "expected_new_30m": 171.17612170315587,
+    "expected_new_60m": 326.35487182087763,
+    "mean_uncertainty_30m": 0.42660174503031506,
+    "mean_uncertainty_60m": 0.5427852139291471,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      2.543,
+      8.917
+    ]
+  },
+  {
+    "coverage_ever": 0.6588688946015424,
+    "coverage_recent": 0.1673521850899743,
+    "cutoff_step": 42,
+    "expected_affected_cells": 1531.8086152228227,
+    "expected_new_30m": 221.73157241837998,
+    "expected_new_60m": 395.97242216787174,
+    "mean_uncertainty_30m": 0.4558397985194966,
+    "mean_uncertainty_60m": 0.5652023138638953,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      6.405,
+      7.639
+    ]
+  },
+  {
+    "coverage_ever": 0.7267352185089975,
+    "coverage_recent": 0.1953727506426735,
+    "cutoff_step": 54,
+    "expected_affected_cells": 2277.252643262039,
+    "expected_new_30m": 205.69421256634013,
+    "expected_new_60m": 370.2119394414076,
+    "mean_uncertainty_30m": 0.43333671253696127,
+    "mean_uncertainty_60m": 0.5338027644303578,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -3.21,
+      -7.943
+    ]
+  },
+  {
+    "coverage_ever": 0.7840616966580977,
+    "coverage_recent": 0.20874035989717224,
+    "cutoff_step": 66,
+    "expected_affected_cells": 2944.8133936723557,
+    "expected_new_30m": 146.55418786887188,
+    "expected_new_60m": 265.0581521171158,
+    "mean_uncertainty_30m": 0.3761628343848308,
+    "mean_uncertainty_60m": 0.45239195459368126,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -3.447,
+      -6.161
+    ]
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "burn_steps": 6.0,
+  "ensemble_members": 24,
+  "heat_decay_steps": 4.0,
+  "hold_uncertainty": 0.7,
+  "model_version": "blackout-0.1.0",
+  "noise_rate": 0.0005,
+  "prior_floor": 0.1,
+  "recent_window": 6,
+  "scenarios": [
+    "CAL01"
+  ],
+  "seed": 7,
+  "spread_scale": 0.15,
+  "stress": "drop_source_DRONE_B",
+  "tactical_burning": 0.3
+}

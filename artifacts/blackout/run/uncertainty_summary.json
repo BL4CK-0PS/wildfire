@@ -1,0 +1,227 @@
+[
+  {
+    "coverage_ever": 0.5179948586118251,
+    "coverage_recent": 0.25604113110539845,
+    "cutoff_step": 18,
+    "expected_affected_cells": 80.77068786555516,
+    "expected_new_30m": 79.96895162406398,
+    "expected_new_60m": 185.00147229315888,
+    "mean_uncertainty_30m": 0.32629086396639223,
+    "mean_uncertainty_60m": 0.42850636368926753,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -7.18,
+      -2.573
+    ]
+  },
+  {
+    "coverage_ever": 0.6223650385604114,
+    "coverage_recent": 0.1686375321336761,
+    "cutoff_step": 30,
+    "expected_affected_cells": 613.6001748778309,
+    "expected_new_30m": 179.38715727092298,
+    "expected_new_60m": 343.5801197727387,
+    "mean_uncertainty_30m": 0.42644912701000925,
+    "mean_uncertainty_60m": 0.5478586099420042,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      2.543,
+      8.917
+    ]
+  },
+  {
+    "coverage_ever": 0.6822622107969152,
+    "coverage_recent": 0.20874035989717224,
+    "cutoff_step": 42,
+    "expected_affected_cells": 1319.532838296831,
+    "expected_new_30m": 250.96346694868492,
+    "expected_new_60m": 453.2984730880313,
+    "mean_uncertainty_30m": 0.47417476721890617,
+    "mean_uncertainty_60m": 0.5974602305287379,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      6.405,
+      7.639
+    ]
+  },
+  {
+    "coverage_ever": 0.7457583547557841,
+    "coverage_recent": 0.23624678663239074,
+    "cutoff_step": 54,
+    "expected_affected_cells": 2058.9899806110507,
+    "expected_new_30m": 243.34617485753566,
+    "expected_new_60m": 439.24852981372953,
+    "mean_uncertainty_30m": 0.45791586898814346,
+    "mean_uncertainty_60m": 0.5727423578677932,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -3.21,
+      -7.943
+    ]
+  },
+  {
+    "coverage_ever": 0.7994858611825193,
+    "coverage_recent": 0.24884318766066837,
+    "cutoff_step": 66,
+    "expected_affected_cells": 2860.3978598420754,
+    "expected_new_30m": 160.2541150129318,
+    "expected_new_60m": 290.5803681880693,
+    "mean_uncertainty_30m": 0.3812311854432283,
+    "mean_uncertainty_60m": 0.46334684835078005,
+    "scenario_id": "CAL01",
+    "wind_toward_uv_ms": [
+      -3.447,
+      -6.161
+    ]
+  },
+  {
+    "coverage_ever": 0.5259640102827764,
+    "coverage_recent": 0.2534704370179949,
+    "cutoff_step": 18,
+    "expected_affected_cells": 77.40976048568362,
+    "expected_new_30m": 81.00318612330786,
+    "expected_new_60m": 188.91484398727184,
+    "mean_uncertainty_30m": 0.326906919298274,
+    "mean_uncertainty_60m": 0.4312430848276545,
+    "scenario_id": "BLIND01",
+    "wind_toward_uv_ms": [
+      -7.516,
+      -1.544
+    ]
+  },
+  {
+    "coverage_ever": 0.62853470437018,
+    "coverage_recent": 0.18663239074550128,
+    "cutoff_step": 30,
+    "expected_affected_cells": 478.8201788216083,
+    "expected_new_30m": 191.29741197141797,
+    "expected_new_60m": 363.96386558886115,
+    "mean_uncertainty_30m": 0.4344256845152077,
+    "mean_uncertainty_60m": 0.5609037980858292,
+    "scenario_id": "BLIND01",
+    "wind_toward_uv_ms": [
+      6.877,
+      5.129
+    ]
+  },
+  {
+    "coverage_ever": 0.6838046272493573,
+    "coverage_recent": 0.21722365038560412,
+    "cutoff_step": 42,
+    "expected_affected_cells": 1204.419596413653,
+    "expected_new_30m": 268.29282896697873,
+    "expected_new_60m": 484.6399882619703,
+    "mean_uncertainty_30m": 0.48806607513966543,
+    "mean_uncertainty_60m": 0.6174775591522663,
+    "scenario_id": "BLIND01",
+    "wind_toward_uv_ms": [
+      8.012,
+      2.587
+    ]
+  },
+  {
+    "coverage_ever": 0.7493573264781491,
+    "coverage_recent": 0.2326478149100257,
+    "cutoff_step": 54,
+    "expected_affected_cells": 1963.9516726648876,
+    "expected_new_30m": 242.38232103563243,
+    "expected_new_60m": 449.2843424191517,
+    "mean_uncertainty_30m": 0.45235665224269656,
+    "mean_uncertainty_60m": 0.5683296257842164,
+    "scenario_id": "BLIND01",
+    "wind_toward_uv_ms": [
+      -3.814,
+      7.361
+    ]
+  },
+  {
+    "coverage_ever": 0.7940874035989717,
+    "coverage_recent": 0.25244215938303344,
+    "cutoff_step": 66,
+    "expected_affected_cells": 2763.4722195328936,
+    "expected_new_30m": 169.6262219278135,
+    "expected_new_60m": 313.8653367004063,
+    "mean_uncertainty_30m": 0.3902679141049877,
+    "mean_uncertainty_60m": 0.47774209580014726,
+    "scenario_id": "BLIND01",
+    "wind_toward_uv_ms": [
+      -1.861,
+      6.442
+    ]
+  },
+  {
+    "coverage_ever": 0.5208226221079691,
+    "coverage_recent": 0.2498714652956298,
+    "cutoff_step": 18,
+    "expected_affected_cells": 94.26124064595864,
+    "expected_new_30m": 84.16619501184189,
+    "expected_new_60m": 188.79500449885347,
+    "mean_uncertainty_30m": 0.33074669460756995,
+    "mean_uncertainty_60m": 0.4316484919882242,
+    "scenario_id": "BLIND02",
+    "wind_toward_uv_ms": [
+      -6.52,
+      -0.89
+    ]
+  },
+  {
+    "coverage_ever": 0.6233933161953727,
+    "coverage_recent": 0.18766066838046272,
+    "cutoff_step": 30,
+    "expected_affected_cells": 587.6756338047968,
+    "expected_new_30m": 173.64846267262556,
+    "expected_new_60m": 336.7548165338279,
+    "mean_uncertainty_30m": 0.41980378316198336,
+    "mean_uncertainty_60m": 0.5413921175144059,
+    "scenario_id": "BLIND02",
+    "wind_toward_uv_ms": [
+      5.856,
+      -6.618
+    ]
+  },
+  {
+    "coverage_ever": 0.6768637532133676,
+    "coverage_recent": 0.20976863753213368,
+    "cutoff_step": 42,
+    "expected_affected_cells": 1265.5027786486703,
+    "expected_new_30m": 253.55765445207237,
+    "expected_new_60m": 460.66168019613576,
+    "mean_uncertainty_30m": 0.4750653776604741,
+    "mean_uncertainty_60m": 0.5992634873147554,
+    "scenario_id": "BLIND02",
+    "wind_toward_uv_ms": [
+      5.946,
+      -7.059
+    ]
+  },
+  {
+    "coverage_ever": 0.7354755784061696,
+    "coverage_recent": 0.23213367609254498,
+    "cutoff_step": 54,
+    "expected_affected_cells": 2001.8987379599198,
+    "expected_new_30m": 245.4906637026211,
+    "expected_new_60m": 446.3575660066721,
+    "mean_uncertainty_30m": 0.4569731435839995,
+    "mean_uncertainty_60m": 0.5708256453381939,
+    "scenario_id": "BLIND02",
+    "wind_toward_uv_ms": [
+      -1.028,
+      7.975
+    ]
+  },
+  {
+    "coverage_ever": 0.7881748071979434,
+    "coverage_recent": 0.24601542416452443,
+    "cutoff_step": 66,
+    "expected_affected_cells": 2791.739742157842,
+    "expected_new_30m": 166.52950975302815,
+    "expected_new_60m": 303.8711790168744,
+    "mean_uncertainty_30m": 0.3886806760190758,
+    "mean_uncertainty_60m": 0.47422501980592585,
+    "scenario_id": "BLIND02",
+    "wind_toward_uv_ms": [
+      -1.053,
+      6.719
+    ]
+  }
+]
