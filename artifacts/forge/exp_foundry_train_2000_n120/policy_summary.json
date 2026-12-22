@@ -1,0 +1,227 @@
+{
+  "n_total_episodes": 120,
+  "policies": {
+    "risk_aware": {
+      "action_feasibility_rate": {
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "max": 1.0,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "n": 120,
+        "std": 0.0
+      },
+      "asset_survival": {
+        "ci95": [
+          0.961,
+          0.9946
+        ],
+        "max": 1.0,
+        "mean": 0.9778,
+        "median": 1.0,
+        "min": 0.3333,
+        "n": 120,
+        "std": 0.094
+      },
+      "avg_decision_latency_ms": {
+        "ci95": [
+          0.4226,
+          0.4775
+        ],
+        "max": 0.9578,
+        "mean": 0.45,
+        "median": 0.4184,
+        "min": 0.2665,
+        "n": 120,
+        "std": 0.1534
+      },
+      "breach_count": {
+        "ci95": [
+          0.9844,
+          3.2323
+        ],
+        "max": 29.0,
+        "mean": 2.1083,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 6.2816
+      },
+      "burned_area_ha": {
+        "ci95": [
+          239.545,
+          345.5217
+        ],
+        "max": 1525.0,
+        "mean": 292.5333,
+        "median": 223.5,
+        "min": 1.0,
+        "n": 120,
+        "std": 296.1522
+      },
+      "burned_area_ratio": {
+        "ci95": [
+          0.0585,
+          0.0844
+        ],
+        "max": 0.3723,
+        "mean": 0.0714,
+        "median": 0.0546,
+        "min": 0.0002,
+        "n": 120,
+        "std": 0.0723
+      },
+      "containment_ratio": {
+        "ci95": [
+          0.7287,
+          0.7722
+        ],
+        "max": 1.0,
+        "mean": 0.7505,
+        "median": 0.7047,
+        "min": 0.5626,
+        "n": 120,
+        "std": 0.1214
+      },
+      "containment_tick": {
+        "ci95": [
+          6.2963,
+          10.0195
+        ],
+        "max": 19.0,
+        "mean": 8.1579,
+        "median": 7.0,
+        "min": 3.0,
+        "n": 19,
+        "std": 4.1401
+      },
+      "directive_rejection_rate": 0.0,
+      "firebreaks_built": {
+        "ci95": [
+          -0.024,
+          0.074
+        ],
+        "max": 3.0,
+        "mean": 0.025,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 0.2739
+      },
+      "hard_violation_rate": 0.0667,
+      "lost_asset_priority": {
+        "ci95": [
+          0.0254,
+          0.1913
+        ],
+        "max": 3.0,
+        "mean": 0.1083,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 0.4637
+      },
+      "mission_completion_rate": 0.925,
+      "n_episodes": 120,
+      "rejected_actions": {
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 0.0
+      },
+      "resource_drops": {
+        "ci95": [
+          6.5966,
+          7.8034
+        ],
+        "max": 14.0,
+        "mean": 7.2,
+        "median": 7.0,
+        "min": 1.0,
+        "n": 120,
+        "std": 3.3722
+      },
+      "runtime_ms": {
+        "ci95": [
+          100.1778,
+          113.5084
+        ],
+        "max": 183.89,
+        "mean": 106.8431,
+        "median": 113.545,
+        "min": 8.92,
+        "n": 120,
+        "std": 37.2524
+      },
+      "spot_ignitions": {
+        "ci95": [
+          3.1452,
+          7.4882
+        ],
+        "max": 85.0,
+        "mean": 5.3167,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 12.1365
+      },
+      "strategy_changes": {
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 120,
+        "std": 0.0
+      },
+      "total_utility": {
+        "ci95": [
+          -307.9151,
+          -168.1494
+        ],
+        "max": 132.808,
+        "mean": -238.0322,
+        "median": -133.2887,
+        "min": -2100.0244,
+        "n": 120,
+        "std": 390.5757
+      },
+      "travel_distance": {
+        "ci95": [
+          204.1583,
+          231.7417
+        ],
+        "max": 314.0,
+        "mean": 217.95,
+        "median": 245.5,
+        "min": 25.0,
+        "n": 120,
+        "std": 77.0821
+      },
+      "water_consumed": {
+        "ci95": [
+          175.9022,
+          205.2145
+        ],
+        "max": 355.0,
+        "mean": 190.5583,
+        "median": 185.0,
+        "min": 35.0,
+        "n": 120,
+        "std": 81.9131
+      }
+    }
+  }
+}

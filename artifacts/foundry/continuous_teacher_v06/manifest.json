@@ -1,0 +1,49 @@
+{
+  "dataset_version": "continuous_teacher_v0.6",
+  "teacher_policy": "adaption_guided (DeterministicTacticalPolicy)",
+  "base_seed": 1000000,
+  "scenario_count": 120,
+  "steps": 28,
+  "total_valid": 1680,
+  "train_count": 1344,
+  "val_count": 336,
+  "quarantined_count": 0,
+  "leakage_verified_root_overlap": 0,
+  "strategy_distribution": {
+    "head_fire": 1294,
+    "flank_containment": 256,
+    "asset_protection": 130
+  },
+  "family_distribution": {
+    "baseline_wildfire": 112,
+    "conflicting_tactical_objectives": 112,
+    "critical_infrastructure_protection": 112,
+    "dry_fuel_wildfire": 112,
+    "fire_containment_failure": 112,
+    "firebreak_defense": 112,
+    "high_uncertainty": 112,
+    "limited_resource": 112,
+    "multiple_simultaneous_fronts": 112,
+    "residential_asset_protection": 112,
+    "resource_exhaustion": 112,
+    "spotting_and_secondary_ignition": 112,
+    "steep_terrain_wildfire": 112,
+    "wind_driven_wildfire": 112,
+    "wind_shift": 112
+  },
+  "files": {
+    "train.jsonl": {
+      "sha256": "4c66560d9c63d150e6578ebf5730d9d40216aaba5d789da0465a71a44c6b7427",
+      "rows": 1344
+    },
+    "val.jsonl": {
+      "sha256": "6d32b365bf0f3981c8963285aee2ada45d2d9cc7787a42869a89ca2073488b34",
+      "rows": 336
+    },
+    "quarantined.jsonl": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows": 0
+    }
+  },
+  "note": "Teacher outputs are policy labels (not ground-truth wildfire physics). Episode outcomes are metadata only, never in obs_features."
+}

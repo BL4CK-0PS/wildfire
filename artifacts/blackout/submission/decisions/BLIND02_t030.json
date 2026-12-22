@@ -1,0 +1,179 @@
+{
+  "checkpoint_id": "BLIND02_t030",
+  "probabilistic": {
+    "expected_active_fire_ha": 187.81,
+    "expected_affected_ha": 587.68,
+    "expected_new_spread_30m_ha": 180.11,
+    "expected_new_spread_60m_ha": 351.49,
+    "high_risk_cells": [
+      {
+        "cell_id": "C1650",
+        "p_new_affected_60m": 0.5041
+      },
+      {
+        "cell_id": "C2932",
+        "p_new_affected_60m": 0.4906
+      },
+      {
+        "cell_id": "C3015",
+        "p_new_affected_60m": 0.4849
+      },
+      {
+        "cell_id": "C0944",
+        "p_new_affected_60m": 0.4768
+      },
+      {
+        "cell_id": "C2314",
+        "p_new_affected_60m": 0.4399
+      },
+      {
+        "cell_id": "C1480",
+        "p_new_affected_60m": 0.4261
+      },
+      {
+        "cell_id": "C1224",
+        "p_new_affected_60m": 0.4151
+      },
+      {
+        "cell_id": "C1543",
+        "p_new_affected_60m": 0.4012
+      },
+      {
+        "cell_id": "C2228",
+        "p_new_affected_60m": 0.3945
+      },
+      {
+        "cell_id": "C1414",
+        "p_new_affected_60m": 0.3826
+      },
+      {
+        "cell_id": "C3374",
+        "p_new_affected_60m": 0.3795
+      },
+      {
+        "cell_id": "C1465",
+        "p_new_affected_60m": 0.3709
+      },
+      {
+        "cell_id": "C1608",
+        "p_new_affected_60m": 0.3622
+      },
+      {
+        "cell_id": "C3224",
+        "p_new_affected_60m": 0.3579
+      },
+      {
+        "cell_id": "C1051",
+        "p_new_affected_60m": 0.3462
+      },
+      {
+        "cell_id": "C2635",
+        "p_new_affected_60m": 0.3455
+      },
+      {
+        "cell_id": "C0291",
+        "p_new_affected_60m": 0.3405
+      },
+      {
+        "cell_id": "C1994",
+        "p_new_affected_60m": 0.3403
+      },
+      {
+        "cell_id": "C1167",
+        "p_new_affected_60m": 0.3363
+      },
+      {
+        "cell_id": "C0846",
+        "p_new_affected_60m": 0.332
+      }
+    ],
+    "high_risk_sectors": [
+      "S20",
+      "S10",
+      "S32"
+    ],
+    "uncertainty_hotspot_sectors": [
+      [
+        "S20",
+        0.6334
+      ],
+      [
+        "S10",
+        0.6022
+      ],
+      [
+        "S32",
+        0.5535
+      ]
+    ]
+  },
+  "state_summary": {
+    "coverage_ever": 0.6233933161953727,
+    "coverage_recent": 0.18766066838046272,
+    "wind_toward_uv_ms": [
+      5.856,
+      -6.618
+    ]
+  },
+  "tactical": {
+    "assignments": [
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "A1"
+      },
+      {
+        "resource_cost": 10.0,
+        "target_cell_id": "C0066",
+        "target_row_col_north_up": [
+          62,
+          2
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "resource_cost": 14.0,
+        "target_cell_id": "C1119",
+        "target_row_col_north_up": [
+          46,
+          31
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E1"
+      },
+      {
+        "resource_cost": 0.0,
+        "target_cell_id": null,
+        "target_row_col_north_up": null,
+        "task": "hold",
+        "unit_id": "E2"
+      }
+    ],
+    "fallback": null,
+    "feasible": true,
+    "held_for_uncertainty_or_safety": [
+      "A1",
+      "E1",
+      "E2"
+    ],
+    "planned_resource_total": 24.0,
+    "priority_assets": [],
+    "priority_sectors_reported": [
+      "S20",
+      "S10",
+      "S32"
+    ],
+    "rejected": [],
+    "strategy": "risk_aware + uncertainty holds"
+  }
+}

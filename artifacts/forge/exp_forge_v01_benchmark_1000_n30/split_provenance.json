@@ -1,0 +1,26 @@
+{
+  "actual_ratios": {
+    "test": 0.1617,
+    "train": 0.696,
+    "val": 0.1423
+  },
+  "counts": {
+    "test": 250,
+    "train": 1076,
+    "val": 220
+  },
+  "group_by": "root_scenario",
+  "group_counts": {
+    "test": 5,
+    "train": 21,
+    "val": 4
+  },
+  "leakage_verified": true,
+  "split_seed": 42,
+  "target_ratios": {
+    "test": 0.15,
+    "train": 0.7,
+    "val": 0.15
+  },
+  "warnings": []
+}

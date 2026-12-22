@@ -1,0 +1,24 @@
+{
+  "artifact_bytes": 8560444,
+  "checks": {
+    "all_artifacts_hashed_and_intact": true,
+    "all_blind_checkpoints_processed": true,
+    "all_cells_present": true,
+    "no_future_packets": true,
+    "no_truth_file_in_package": true,
+    "probabilities_finite_and_in_unit_interval": true,
+    "reproduced_from_package_code": true,
+    "resource_limits_respected": true,
+    "schema_exact": true,
+    "tactical_plans_valid": true,
+    "truth_not_accessible_to_inference": true
+  },
+  "model_bytes": 13172,
+  "passed": true,
+  "unit_kinds": [
+    "aerial",
+    "crew",
+    "dozer",
+    "engine"
+  ]
+}

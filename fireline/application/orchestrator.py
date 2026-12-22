@@ -33,13 +33,17 @@ from ..intelligence import (
 from ..kernel import SimulationKernel, StepResult, compute_metrics
 from ..models import ActionPlan as ModelActionPlan, Scenario, State
 from .adapters import contract_plan_to_model_plan, mission_config_to_scenario
+from .learned_policies import LEARNED_POLICIES, load_learned_adapter
 
 logger = logging.getLogger(__name__)
 
 SUPPORTED_POLICIES: frozenset[str] = frozenset(
     {"freeburn", "greedy", "risk_aware", "deterministic_optimized", "adaption_guided"}
+    | LEARNED_POLICIES
 )
-AI_POLICIES: frozenset[str] = frozenset({"deterministic_optimized", "adaption_guided"})
+AI_POLICIES: frozenset[str] = frozenset(
+    {"deterministic_optimized", "adaption_guided"} | LEARNED_POLICIES
+)
 
 
 def _snapshot_to_readonly_state(kernel: SimulationKernel) -> State:
@@ -122,6 +126,22 @@ class SimulationOrchestrator:
                 trace_logger=self.trace_logger,
             )
 
+        # Learned policies (Foundry MLP / Adaptive PPO). Missing torch or checkpoint is not fatal:
+        # the run proceeds on deterministic risk_aware and reports it via `learned_policy_error`.
+        self._learned: Any = None
+        self._forge_scenario: Any = None
+        self.learned_policy_error: str | None = None
+        self._water_consumed: float = 0.0
+        if policy in LEARNED_POLICIES:
+            try:
+                self._learned = load_learned_adapter(policy)
+                from ..forge.scenario import ForgeScenario
+
+                self._forge_scenario = ForgeScenario(mission=self.config)
+            except Exception as exc:  # torch missing, no checkpoint, corrupt weights
+                self.learned_policy_error = f"{type(exc).__name__}: {exc}"
+                logger.warning("Learned policy %s unavailable (%s); using risk_aware.", policy, exc)
+
         self._mission_compiler = MissionBriefCompiler(client=client)
         self._previous_directive_mode: StrategyMode | None = None
         self._previous_outcome_note: str = ""
@@ -140,6 +160,8 @@ class SimulationOrchestrator:
         Returns a translated `models.ActionPlan` for `SimulationKernel.step()`,
         or `None` to trigger deterministic kernel policy fallback.
         """
+        if self._learned is not None:
+            return self._plan_learned()
         if self.reasoner is None:
             return None
 
@@ -187,10 +209,47 @@ class SimulationOrchestrator:
             self._previous_outcome_note = f"fallback after {type(exc).__name__}"
             return None
 
+    def _plan_learned(self) -> ModelActionPlan | None:
+        """Plan with a trained Foundry/Adaptive policy; adapters fall back internally on bad output."""
+        from ..forge.observation_builder import build_forge_observation
+
+        try:
+            obs, ro_state, risk_map = build_forge_observation(
+                self.kernel,
+                self._forge_scenario,
+                prev_burned_cells=self._prev_burned_cells,
+                previous_directive_mode=self._previous_directive_mode,
+                previous_outcome_note=self._previous_outcome_note,
+                water_consumed=self._water_consumed,
+            )
+            decision = self._learned.decide(
+                obs, ro_state, self.kernel.scenario, self._forge_scenario, risk_map
+            )
+            if decision.directive is not None:
+                self._previous_directive_mode = decision.directive.strategy
+            else:
+                self._fallback_count += 1
+            self._previous_outcome_note = (
+                f"planned {len(decision.model_plan.assignments)} assignment(s) via {decision.policy_name}"
+            )
+            return decision.model_plan
+        except Exception as exc:
+            self._fallback_count += 1
+            logger.warning(
+                "Learned planning failed at tick %s (%s); falling back to risk_aware.",
+                self.kernel.tick,
+                type(exc).__name__,
+            )
+            self._previous_outcome_note = f"fallback after {type(exc).__name__}"
+            return None
+
     def step(self) -> StepResult:
         """Advance the simulation by exactly one external tick via SimulationKernel."""
-        if self.policy not in AI_POLICIES:
-            result = self.kernel.step(policy=self.policy)
+        if self.policy not in AI_POLICIES or (
+            self.policy in LEARNED_POLICIES and self._learned is None
+        ):
+            kernel_policy = "risk_aware" if self.policy in LEARNED_POLICIES else self.policy
+            result = self.kernel.step(policy=kernel_policy)
             self._prev_burned_cells = result.metrics.burned_cells
             return result
 
@@ -210,6 +269,10 @@ class SimulationOrchestrator:
             result = self.kernel.step(policy="risk_aware")
 
         self._prev_burned_cells = result.metrics.burned_cells
+        if self._learned is not None:
+            self._water_consumed += sum(
+                float(o.resource_spent) for o in result.outcomes if o.executed and o.resource_spent > 0
+            )
         return result
 
     def build_result_summary(self) -> dict[str, Any]:
@@ -238,7 +301,26 @@ class SimulationOrchestrator:
         }
         if self.trace_logger.records:
             summary["adaption_metrics"] = self.trace_logger.metrics()
+        if self.policy in LEARNED_POLICIES:
+            summary["learned_policy"] = self._learned_summary()
         return summary
+
+    def _learned_summary(self) -> dict[str, Any]:
+        """Honest provenance of a learned-policy run: model id, decisions, fallbacks, and any load error."""
+        from .learned_policies import resolve_source
+
+        src = resolve_source(self.policy).to_dict()
+        adapter = self._learned
+        decisions = int(getattr(adapter, "decision_count", 0)) if adapter is not None else 0
+        fallbacks = int(getattr(adapter, "fallback_count", 0)) if adapter is not None else 0
+        return {
+            **src,
+            "active": adapter is not None,
+            "decisions": decisions,
+            "fallbacks": fallbacks,
+            "fallback_rate": round(fallbacks / decisions, 4) if decisions else None,
+            "error": self.learned_policy_error,
+        }
 
     def get_trace_records(self) -> list[dict[str, Any]]:
         """Return sanitized Adaption/fallback trace records."""

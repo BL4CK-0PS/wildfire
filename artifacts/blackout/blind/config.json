@@ -1,0 +1,21 @@
+{
+  "burn_steps": 6.0,
+  "ensemble_members": 24,
+  "heat_decay_steps": 4.0,
+  "hold_uncertainty": 0.9,
+  "min_confidence": 0.2,
+  "model_version": "blackout-0.1.0",
+  "noise_rate": 0.0005,
+  "prior_floor": 0.1,
+  "recent_window": 6,
+  "scenarios": [
+    "BLIND01",
+    "BLIND02"
+  ],
+  "seed": 7,
+  "spread_scale": 0.15,
+  "stress": null,
+  "tactical_burning": 0.3,
+  "tactical_mode": "expected_count",
+  "uncertainty_aware": true
+}

@@ -1,0 +1,92 @@
+{
+  "actor_arch": "foundry_ln_gelu",
+  "balanced_resource_bias": [
+    -0.25,
+    0.5,
+    -0.25
+  ],
+  "excluded_teacher_heads": [
+    "priority_asset_idx"
+  ],
+  "freshly_initialized_ppo_modules": [
+    "actor_heads.resource_mode (balanced bias)",
+    "critic_net",
+    "value_head"
+  ],
+  "hidden_dims": [
+    128,
+    64
+  ],
+  "input_dim": 106,
+  "max_abs_logit_diff": {
+    "sector": 0.0,
+    "strategy": 0.0,
+    "task": 0.0
+  },
+  "normalization_copied_from_teacher": true,
+  "parity_check_samples": 30,
+  "prediction_agreement": {
+    "sector": 1.0,
+    "strategy": 1.0,
+    "task": 1.0
+  },
+  "teacher_checkpoint": "artifacts/foundry/checkpoints/mdl_a0e452261e55",
+  "teacher_model_id": "mdl_a0e452261e55",
+  "teacher_weights_sha256": "160def382e46fef23e1c470fab9b4be34663041dab6e543847d72c09f6ea69e5",
+  "transferred_layers": [
+    {
+      "shape": [
+        128,
+        106
+      ],
+      "source": "backbone.Linear[0]",
+      "target": "actor_net.Linear[0]"
+    },
+    {
+      "shape": [
+        128
+      ],
+      "source": "backbone.LayerNorm[1]",
+      "target": "actor_net.LayerNorm[1]"
+    },
+    {
+      "shape": [
+        64,
+        128
+      ],
+      "source": "backbone.Linear[2]",
+      "target": "actor_net.Linear[2]"
+    },
+    {
+      "shape": [
+        64
+      ],
+      "source": "backbone.LayerNorm[3]",
+      "target": "actor_net.LayerNorm[3]"
+    },
+    {
+      "shape": [
+        4,
+        64
+      ],
+      "source": "heads.strategy",
+      "target": "actor_heads.strategy"
+    },
+    {
+      "shape": [
+        16,
+        64
+      ],
+      "source": "heads.primary_sector",
+      "target": "actor_heads.sector"
+    },
+    {
+      "shape": [
+        5,
+        64
+      ],
+      "source": "heads.primary_task",
+      "target": "actor_heads.task"
+    }
+  ]
+}

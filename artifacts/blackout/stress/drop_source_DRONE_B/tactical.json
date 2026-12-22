@@ -1,0 +1,272 @@
+[
+  {
+    "assignments": [
+      {
+        "target_row_col_north_up": [
+          29,
+          26
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "target_row_col_north_up": [
+          58,
+          62
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "target_row_col_north_up": [
+          62,
+          62
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "target_row_col_north_up": [
+          63,
+          62
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "target_row_col_north_up": [
+          31,
+          23
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 13,
+      "burned_cells": 28,
+      "wind_dir_deg": 250.286,
+      "wind_speed": 7.627
+    },
+    "cutoff_step": 18,
+    "fallback": null,
+    "held_for_uncertainty_or_safety": [],
+    "scenario_id": "CAL01"
+  },
+  {
+    "assignments": [
+      {
+        "target_row_col_north_up": [
+          18,
+          26
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "target_row_col_north_up": [
+          37,
+          41
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "target_row_col_north_up": [
+          37,
+          37
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "target_row_col_north_up": [
+          38,
+          30
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "target_row_col_north_up": [
+          25,
+          14
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 143,
+      "burned_cells": 330,
+      "wind_dir_deg": 15.92,
+      "wind_speed": 9.273
+    },
+    "cutoff_step": 30,
+    "fallback": null,
+    "held_for_uncertainty_or_safety": [],
+    "scenario_id": "CAL01"
+  },
+  {
+    "assignments": [
+      {
+        "target_row_col_north_up": [
+          14,
+          24
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "target_row_col_north_up": [
+          63,
+          38
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "target_row_col_north_up": [
+          62,
+          38
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "target_row_col_north_up": [
+          23,
+          42
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "target_row_col_north_up": [
+          38,
+          46
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 95,
+      "burned_cells": 812,
+      "wind_dir_deg": 39.979,
+      "wind_speed": 9.969
+    },
+    "cutoff_step": 42,
+    "fallback": null,
+    "held_for_uncertainty_or_safety": [],
+    "scenario_id": "CAL01"
+  },
+  {
+    "assignments": [
+      {
+        "target_row_col_north_up": [
+          0,
+          0
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "target_row_col_north_up": [
+          8,
+          61
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "target_row_col_north_up": [
+          8,
+          62
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "target_row_col_north_up": [
+          19,
+          62
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "target_row_col_north_up": [
+          19,
+          61
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 142,
+      "burned_cells": 1830,
+      "wind_dir_deg": 202.004,
+      "wind_speed": 8.567
+    },
+    "cutoff_step": 54,
+    "fallback": null,
+    "held_for_uncertainty_or_safety": [],
+    "scenario_id": "CAL01"
+  },
+  {
+    "assignments": [
+      {
+        "target_row_col_north_up": [
+          0,
+          16
+        ],
+        "task": "suppress",
+        "unit_id": "A1"
+      },
+      {
+        "target_row_col_north_up": [
+          61,
+          19
+        ],
+        "task": "suppress",
+        "unit_id": "C1"
+      },
+      {
+        "target_row_col_north_up": [
+          59,
+          4
+        ],
+        "task": "firebreak",
+        "unit_id": "D1"
+      },
+      {
+        "target_row_col_north_up": [
+          60,
+          22
+        ],
+        "task": "suppress",
+        "unit_id": "E1"
+      },
+      {
+        "target_row_col_north_up": [
+          27,
+          62
+        ],
+        "task": "suppress",
+        "unit_id": "E2"
+      }
+    ],
+    "context": {
+      "active_cells": 305,
+      "burned_cells": 2945,
+      "wind_dir_deg": 209.228,
+      "wind_speed": 7.06
+    },
+    "cutoff_step": 66,
+    "fallback": null,
+    "held_for_uncertainty_or_safety": [],
+    "scenario_id": "CAL01"
+  }
+]

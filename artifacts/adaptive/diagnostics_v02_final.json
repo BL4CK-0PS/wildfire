@@ -1,0 +1,1536 @@
+{
+  "n_scenarios": 30,
+  "n_decisions": 133,
+  "summary": {
+    "risk_aware": {
+      "n_decisions": 133,
+      "mean_assignments": 4.55,
+      "mean_planned_cost": 71.86,
+      "mean_target_dist_to_fire": 1.33,
+      "pct_far_from_fire_gt5": 0.0
+    },
+    "foundry_learned": {
+      "n_decisions": 133,
+      "mean_assignments": 4.43,
+      "mean_planned_cost": 71.22,
+      "mean_target_dist_to_fire": 0.82,
+      "pct_far_from_fire_gt5": 0.0075,
+      "mean_cost_delta_vs_ra": -0.64,
+      "mean_target_overlap": 0.62
+    },
+    "adaptive_ppo": {
+      "n_decisions": 133,
+      "mean_assignments": 3.53,
+      "mean_planned_cost": 58.73,
+      "mean_target_dist_to_fire": 1.04,
+      "pct_far_from_fire_gt5": 0.0301,
+      "mean_cost_delta_vs_ra": -13.13,
+      "mean_target_overlap": 0.59
+    }
+  },
+  "by_family": {
+    "baseline_wildfire": {
+      "n": 8,
+      "ra_dist": 1.4,
+      "foundry_dist": 0.88,
+      "ppo_dist": 0.9
+    },
+    "conflicting_tactical_objectives": {
+      "n": 8,
+      "ra_dist": 1.0,
+      "foundry_dist": 0.61,
+      "ppo_dist": 0.58
+    },
+    "critical_infrastructure_protection": {
+      "n": 10,
+      "ra_dist": 1.34,
+      "foundry_dist": 0.81,
+      "ppo_dist": 0.88
+    },
+    "dry_fuel_wildfire": {
+      "n": 6,
+      "ra_dist": 0.87,
+      "foundry_dist": 0.18,
+      "ppo_dist": 0.16
+    },
+    "fire_containment_failure": {
+      "n": 10,
+      "ra_dist": 0.94,
+      "foundry_dist": 0.25,
+      "ppo_dist": 0.43
+    },
+    "firebreak_defense": {
+      "n": 10,
+      "ra_dist": 1.68,
+      "foundry_dist": 1.07,
+      "ppo_dist": 1.26
+    },
+    "high_uncertainty": {
+      "n": 6,
+      "ra_dist": 1.3,
+      "foundry_dist": 1.04,
+      "ppo_dist": 0.91
+    },
+    "limited_resource": {
+      "n": 10,
+      "ra_dist": 1.0,
+      "foundry_dist": 0.0,
+      "ppo_dist": 0.0
+    },
+    "multiple_simultaneous_fronts": {
+      "n": 10,
+      "ra_dist": 1.2,
+      "foundry_dist": 0.6,
+      "ppo_dist": 0.47
+    },
+    "residential_asset_protection": {
+      "n": 10,
+      "ra_dist": 1.56,
+      "foundry_dist": 1.38,
+      "ppo_dist": 1.75
+    },
+    "resource_exhaustion": {
+      "n": 10,
+      "ra_dist": 2.15,
+      "foundry_dist": 1.99,
+      "ppo_dist": 2.5
+    },
+    "spotting_and_secondary_ignition": {
+      "n": 10,
+      "ra_dist": 1.51,
+      "foundry_dist": 0.87,
+      "ppo_dist": 1.31
+    },
+    "steep_terrain_wildfire": {
+      "n": 7,
+      "ra_dist": 1.24,
+      "foundry_dist": 0.73,
+      "ppo_dist": 1.33
+    },
+    "wind_driven_wildfire": {
+      "n": 10,
+      "ra_dist": 1.35,
+      "foundry_dist": 0.79,
+      "ppo_dist": 1.36
+    },
+    "wind_shift": {
+      "n": 8,
+      "ra_dist": 1.14,
+      "foundry_dist": 0.87,
+      "ppo_dist": 1.41
+    }
+  },
+  "sample_records": [
+    {
+      "scenario_id": "fg_00000_baseline_s150000",
+      "family": "baseline_wildfire",
+      "difficulty": "easy",
+      "tick": 0,
+      "wind_speed": 3.759,
+      "active_cells": 1,
+      "burned_cells": 0,
+      "min_asset_dist": 26.0,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            38,
+            23
+          ],
+          "C1": [
+            39,
+            23
+          ],
+          "D1": [
+            38,
+            24
+          ],
+          "E1": [
+            37,
+            23
+          ],
+          "E2": [
+            38,
+            22
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            38,
+            23
+          ],
+          "E1": [
+            38,
+            23
+          ],
+          "E2": [
+            38,
+            23
+          ],
+          "D1": [
+            37,
+            24
+          ],
+          "C1": [
+            39,
+            22
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.57,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      },
+      "adaptive_ppo": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            38,
+            23
+          ],
+          "E1": [
+            38,
+            23
+          ],
+          "E2": [
+            38,
+            23
+          ],
+          "D1": [
+            39,
+            24
+          ],
+          "C1": [
+            38,
+            24
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.48,
+        "action": {
+          "strategy": 1,
+          "sector": 11,
+          "task": 2,
+          "resource_mode": 1
+        },
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      }
+    },
+    {
+      "scenario_id": "fg_00000_baseline_s150000",
+      "family": "baseline_wildfire",
+      "difficulty": "easy",
+      "tick": 4,
+      "wind_speed": 3.759,
+      "active_cells": 3,
+      "burned_cells": 1,
+      "min_asset_dist": 25.02,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            38,
+            22
+          ],
+          "C1": [
+            39,
+            23
+          ],
+          "D1": [
+            38,
+            24
+          ],
+          "E1": [
+            39,
+            25
+          ],
+          "E2": [
+            39,
+            22
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            38,
+            22
+          ],
+          "E1": [
+            39,
+            24
+          ],
+          "E2": [
+            38,
+            22
+          ],
+          "D1": [
+            37,
+            24
+          ],
+          "C1": [
+            39,
+            23
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.48,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 2
+      },
+      "adaptive_ppo": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            39,
+            24
+          ],
+          "E1": [
+            38,
+            22
+          ],
+          "E2": [
+            38,
+            22
+          ],
+          "D1": [
+            39,
+            25
+          ],
+          "C1": [
+            39,
+            23
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.4,
+        "action": {
+          "strategy": 1,
+          "sector": 11,
+          "task": 2,
+          "resource_mode": 1
+        },
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      }
+    },
+    {
+      "scenario_id": "fg_00000_baseline_s150000",
+      "family": "baseline_wildfire",
+      "difficulty": "easy",
+      "tick": 8,
+      "wind_speed": 3.759,
+      "active_cells": 4,
+      "burned_cells": 3,
+      "min_asset_dist": 24.02,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 0.8772,
+      "risk_aware": {
+        "n_assignments": 4,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 3
+        },
+        "total_planned_cost": 54.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "C1": [
+            39,
+            26
+          ],
+          "D1": [
+            38,
+            24
+          ],
+          "E1": [
+            40,
+            24
+          ],
+          "E2": [
+            38,
+            25
+          ]
+        },
+        "costs": {
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 1.0
+      },
+      "foundry_learned": {
+        "n_assignments": 4,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 2
+        },
+        "total_planned_cost": 56.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "E1": [
+            39,
+            25
+          ],
+          "E2": [
+            39,
+            24
+          ],
+          "D1": [
+            38,
+            25
+          ],
+          "C1": [
+            40,
+            24
+          ]
+        },
+        "costs": {
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.5,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 4,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 2
+        },
+        "total_planned_cost": 56.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "E1": [
+            39,
+            25
+          ],
+          "E2": [
+            39,
+            24
+          ],
+          "D1": [
+            40,
+            26
+          ],
+          "C1": [
+            39,
+            26
+          ]
+        },
+        "costs": {
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.6,
+        "action": {
+          "strategy": 1,
+          "sector": 9,
+          "task": 1,
+          "resource_mode": 1
+        },
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      }
+    },
+    {
+      "scenario_id": "fg_00001_wind_dri_s150017",
+      "family": "wind_driven_wildfire",
+      "difficulty": "easy",
+      "tick": 0,
+      "wind_speed": 8.749,
+      "active_cells": 1,
+      "burned_cells": 0,
+      "min_asset_dist": 20.1,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            45,
+            21
+          ],
+          "C1": [
+            45,
+            22
+          ],
+          "D1": [
+            46,
+            21
+          ],
+          "E1": [
+            44,
+            21
+          ],
+          "E2": [
+            45,
+            20
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            45,
+            21
+          ],
+          "E1": [
+            45,
+            21
+          ],
+          "E2": [
+            45,
+            21
+          ],
+          "D1": [
+            44,
+            21
+          ],
+          "C1": [
+            46,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.4,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      },
+      "adaptive_ppo": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            45,
+            21
+          ],
+          "E1": [
+            45,
+            21
+          ],
+          "E2": [
+            45,
+            21
+          ],
+          "D1": [
+            44,
+            21
+          ],
+          "C1": [
+            46,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.4,
+        "action": {
+          "strategy": 2,
+          "sector": 7,
+          "task": 0,
+          "resource_mode": 1
+        },
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      }
+    },
+    {
+      "scenario_id": "fg_00001_wind_dri_s150017",
+      "family": "wind_driven_wildfire",
+      "difficulty": "easy",
+      "tick": 4,
+      "wind_speed": 8.749,
+      "active_cells": 8,
+      "burned_cells": 3,
+      "min_asset_dist": 18.0,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            45,
+            23
+          ],
+          "C1": [
+            45,
+            24
+          ],
+          "D1": [
+            44,
+            23
+          ],
+          "E1": [
+            43,
+            24
+          ],
+          "E2": [
+            46,
+            24
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            44,
+            22
+          ],
+          "E1": [
+            46,
+            23
+          ],
+          "E2": [
+            46,
+            20
+          ],
+          "D1": [
+            43,
+            22
+          ],
+          "C1": [
+            47,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.48,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 3,
+        "tasks": {
+          "suppress": 3
+        },
+        "total_planned_cost": 65.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            44,
+            22
+          ],
+          "E1": [
+            46,
+            23
+          ],
+          "E2": [
+            46,
+            20
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.0,
+        "action": {
+          "strategy": 2,
+          "sector": 9,
+          "task": 3,
+          "resource_mode": 0
+        },
+        "cost_delta_vs_ra": -24.0,
+        "target_overlap_count": 0
+      }
+    },
+    {
+      "scenario_id": "fg_00001_wind_dri_s150017",
+      "family": "wind_driven_wildfire",
+      "difficulty": "easy",
+      "tick": 8,
+      "wind_speed": 8.749,
+      "active_cells": 30,
+      "burned_cells": 22,
+      "min_asset_dist": 15.03,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 0.9386,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            46,
+            26
+          ],
+          "C1": [
+            43,
+            26
+          ],
+          "D1": [
+            47,
+            22
+          ],
+          "E1": [
+            48,
+            23
+          ],
+          "E2": [
+            42,
+            25
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "suppress": 5
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            41,
+            23
+          ],
+          "E1": [
+            42,
+            26
+          ],
+          "E2": [
+            42,
+            21
+          ],
+          "D1": [
+            46,
+            26
+          ],
+          "C1": [
+            48,
+            24
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 10.0
+        },
+        "mean_dist_to_fire": 0.0,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 0.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 3,
+        "tasks": {
+          "suppress": 3
+        },
+        "total_planned_cost": 65.0,
+        "sectors_covered": [
+          "S21",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            48,
+            24
+          ],
+          "E1": [
+            42,
+            26
+          ],
+          "E2": [
+            48,
+            22
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.0,
+        "action": {
+          "strategy": 0,
+          "sector": 13,
+          "task": 1,
+          "resource_mode": 0
+        },
+        "cost_delta_vs_ra": -24.0,
+        "target_overlap_count": 0
+      }
+    },
+    {
+      "scenario_id": "fg_00001_wind_dri_s150017",
+      "family": "wind_driven_wildfire",
+      "difficulty": "easy",
+      "tick": 12,
+      "wind_speed": 8.749,
+      "active_cells": 49,
+      "burned_cells": 50,
+      "min_asset_dist": 13.0,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 0.8158,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21"
+        ],
+        "targets": {
+          "A1": [
+            43,
+            28
+          ],
+          "C1": [
+            42,
+            28
+          ],
+          "D1": [
+            40,
+            27
+          ],
+          "E1": [
+            44,
+            27
+          ],
+          "E2": [
+            41,
+            29
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "suppress": 5
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S21",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            40,
+            26
+          ],
+          "E1": [
+            40,
+            23
+          ],
+          "E2": [
+            50,
+            23
+          ],
+          "D1": [
+            43,
+            26
+          ],
+          "C1": [
+            43,
+            28
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 10.0
+        },
+        "mean_dist_to_fire": 0.0,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 0.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 4,
+        "tasks": {
+          "refill": 1,
+          "suppress": 3
+        },
+        "total_planned_cost": 44.0,
+        "sectors_covered": [
+          "S20",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            32,
+            4
+          ],
+          "E1": [
+            50,
+            25
+          ],
+          "E2": [
+            48,
+            21
+          ],
+          "D1": [
+            50,
+            23
+          ]
+        },
+        "costs": {
+          "A1": 0.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0
+        },
+        "mean_dist_to_fire": 4.59,
+        "action": {
+          "strategy": 3,
+          "sector": 13,
+          "task": 1,
+          "resource_mode": 0
+        },
+        "cost_delta_vs_ra": -45.0,
+        "target_overlap_count": 0
+      }
+    },
+    {
+      "scenario_id": "fg_00001_wind_dri_s150017",
+      "family": "wind_driven_wildfire",
+      "difficulty": "easy",
+      "tick": 16,
+      "wind_speed": 8.749,
+      "active_cells": 95,
+      "burned_cells": 115,
+      "min_asset_dist": 11.0,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 0.7544,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "refill": 1,
+          "suppress": 3
+        },
+        "total_planned_cost": 54.0,
+        "sectors_covered": [
+          "S21",
+          "S30",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            55,
+            8
+          ],
+          "C1": [
+            47,
+            29
+          ],
+          "D1": [
+            40,
+            29
+          ],
+          "E1": [
+            45,
+            28
+          ],
+          "E2": [
+            52,
+            28
+          ]
+        },
+        "costs": {
+          "A1": 0.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 3.4
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "refill": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 54.0,
+        "sectors_covered": [
+          "S20",
+          "S21",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            32,
+            4
+          ],
+          "E1": [
+            39,
+            26
+          ],
+          "E2": [
+            39,
+            28
+          ],
+          "D1": [
+            38,
+            22
+          ],
+          "C1": [
+            54,
+            26
+          ]
+        },
+        "costs": {
+          "A1": 0.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 10.0
+        },
+        "mean_dist_to_fire": 3.4,
+        "predicted_sector": "S21",
+        "cost_delta_vs_ra": 0.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 4,
+        "tasks": {
+          "refill": 1,
+          "suppress": 3
+        },
+        "total_planned_cost": 44.0,
+        "sectors_covered": [
+          "S20",
+          "S31"
+        ],
+        "targets": {
+          "A1": [
+            32,
+            4
+          ],
+          "E1": [
+            48,
+            28
+          ],
+          "E2": [
+            52,
+            30
+          ],
+          "D1": [
+            51,
+            24
+          ]
+        },
+        "costs": {
+          "A1": 0.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0
+        },
+        "mean_dist_to_fire": 4.25,
+        "action": {
+          "strategy": 3,
+          "sector": 13,
+          "task": 1,
+          "resource_mode": 0
+        },
+        "cost_delta_vs_ra": -10.0,
+        "target_overlap_count": 0
+      }
+    },
+    {
+      "scenario_id": "fg_00002_steep_te_s150034",
+      "family": "steep_terrain_wildfire",
+      "difficulty": "easy",
+      "tick": 0,
+      "wind_speed": 3.055,
+      "active_cells": 1,
+      "burned_cells": 0,
+      "min_asset_dist": 30.68,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            27,
+            20
+          ],
+          "C1": [
+            27,
+            21
+          ],
+          "D1": [
+            28,
+            20
+          ],
+          "E1": [
+            26,
+            20
+          ],
+          "E2": [
+            27,
+            19
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            27,
+            20
+          ],
+          "E1": [
+            27,
+            20
+          ],
+          "E2": [
+            27,
+            20
+          ],
+          "D1": [
+            28,
+            20
+          ],
+          "C1": [
+            26,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.48,
+        "predicted_sector": "S11",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 2
+      },
+      "adaptive_ppo": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            27,
+            20
+          ],
+          "E1": [
+            27,
+            20
+          ],
+          "E2": [
+            27,
+            20
+          ],
+          "D1": [
+            27,
+            21
+          ],
+          "C1": [
+            28,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.48,
+        "action": {
+          "strategy": 1,
+          "sector": 7,
+          "task": 3,
+          "resource_mode": 2
+        },
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 1
+      }
+    },
+    {
+      "scenario_id": "fg_00002_steep_te_s150034",
+      "family": "steep_terrain_wildfire",
+      "difficulty": "easy",
+      "tick": 4,
+      "wind_speed": 3.055,
+      "active_cells": 10,
+      "burned_cells": 6,
+      "min_asset_dist": 27.86,
+      "has_firebreaks": false,
+      "fleet_rem_ratio": 1.0,
+      "risk_aware": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 1,
+          "suppress": 4
+        },
+        "total_planned_cost": 89.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            27,
+            23
+          ],
+          "C1": [
+            26,
+            23
+          ],
+          "D1": [
+            28,
+            20
+          ],
+          "E1": [
+            26,
+            21
+          ],
+          "E2": [
+            28,
+            24
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "C1": 10.0,
+          "D1": 14.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.8
+      },
+      "foundry_learned": {
+        "n_assignments": 5,
+        "tasks": {
+          "firebreak": 2,
+          "suppress": 3
+        },
+        "total_planned_cost": 91.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            28,
+            21
+          ],
+          "E1": [
+            26,
+            22
+          ],
+          "E2": [
+            28,
+            23
+          ],
+          "D1": [
+            25,
+            22
+          ],
+          "C1": [
+            29,
+            21
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0,
+          "D1": 14.0,
+          "C1": 12.0
+        },
+        "mean_dist_to_fire": 0.4,
+        "predicted_sector": "S11",
+        "cost_delta_vs_ra": 2.0,
+        "target_overlap_count": 0
+      },
+      "adaptive_ppo": {
+        "n_assignments": 3,
+        "tasks": {
+          "suppress": 3
+        },
+        "total_planned_cost": 65.0,
+        "sectors_covered": [
+          "S11"
+        ],
+        "targets": {
+          "A1": [
+            27,
+            23
+          ],
+          "E1": [
+            28,
+            21
+          ],
+          "E2": [
+            28,
+            23
+          ]
+        },
+        "costs": {
+          "A1": 35.0,
+          "E1": 15.0,
+          "E2": 15.0
+        },
+        "mean_dist_to_fire": 0.0,
+        "action": {
+          "strategy": 0,
+          "sector": 5,
+          "task": 1,
+          "resource_mode": 0
+        },
+        "cost_delta_vs_ra": -24.0,
+        "target_overlap_count": 1
+      }
+    }
+  ]
+}

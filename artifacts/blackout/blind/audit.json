@@ -1,0 +1,82 @@
+{
+  "calibrated": true,
+  "checkpoints": [
+    {
+      "cutoff_step": 18,
+      "max_available_step_used": 18,
+      "scenario_id": "BLIND01",
+      "thermal_packets_used": 4542,
+      "weather_packets_used": 340
+    },
+    {
+      "cutoff_step": 30,
+      "max_available_step_used": 30,
+      "scenario_id": "BLIND01",
+      "thermal_packets_used": 7289,
+      "weather_packets_used": 510
+    },
+    {
+      "cutoff_step": 42,
+      "max_available_step_used": 42,
+      "scenario_id": "BLIND01",
+      "thermal_packets_used": 9756,
+      "weather_packets_used": 694
+    },
+    {
+      "cutoff_step": 54,
+      "max_available_step_used": 54,
+      "scenario_id": "BLIND01",
+      "thermal_packets_used": 12652,
+      "weather_packets_used": 889
+    },
+    {
+      "cutoff_step": 66,
+      "max_available_step_used": 66,
+      "scenario_id": "BLIND01",
+      "thermal_packets_used": 15652,
+      "weather_packets_used": 1116
+    },
+    {
+      "cutoff_step": 18,
+      "max_available_step_used": 18,
+      "scenario_id": "BLIND02",
+      "thermal_packets_used": 4554,
+      "weather_packets_used": 335
+    },
+    {
+      "cutoff_step": 30,
+      "max_available_step_used": 30,
+      "scenario_id": "BLIND02",
+      "thermal_packets_used": 7294,
+      "weather_packets_used": 511
+    },
+    {
+      "cutoff_step": 42,
+      "max_available_step_used": 42,
+      "scenario_id": "BLIND02",
+      "thermal_packets_used": 9813,
+      "weather_packets_used": 682
+    },
+    {
+      "cutoff_step": 54,
+      "max_available_step_used": 54,
+      "scenario_id": "BLIND02",
+      "thermal_packets_used": 12688,
+      "weather_packets_used": 883
+    },
+    {
+      "cutoff_step": 66,
+      "max_available_step_used": 66,
+      "scenario_id": "BLIND02",
+      "thermal_packets_used": 15695,
+      "weather_packets_used": 1124
+    }
+  ],
+  "quarantine_counts": {
+    "thermal_packets.csv:duplicate": 1221,
+    "thermal_packets.csv:value_missing": 1977,
+    "thermal_packets.csv:value_out_of_range": 3168,
+    "weather_packets.csv:duplicate": 171,
+    "weather_packets.csv:no_usable_wind": 27
+  }
+}

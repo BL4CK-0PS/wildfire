@@ -1,0 +1,57 @@
+{
+  "policies": {
+    "deterministic_fallback": {
+      "mean_asset_survival": 1.0,
+      "mean_burned_ha": 124.75,
+      "mean_return": -19.8957,
+      "median_return": -15.9106,
+      "n_scenarios": 12,
+      "total_invalid_actions": 0
+    },
+    "freeburn": {
+      "mean_asset_survival": 1.0,
+      "mean_burned_ha": 140.58,
+      "mean_return": -22.0806,
+      "median_return": -16.8919,
+      "n_scenarios": 12,
+      "total_invalid_actions": 0
+    },
+    "greedy": {
+      "mean_asset_survival": 1.0,
+      "mean_burned_ha": 121.67,
+      "mean_return": -17.7308,
+      "median_return": -15.8442,
+      "n_scenarios": 12,
+      "total_invalid_actions": 0
+    },
+    "random_valid": {
+      "mean_asset_survival": 1.0,
+      "mean_burned_ha": 126.33,
+      "mean_return": -20.0856,
+      "median_return": -15.8151,
+      "n_scenarios": 12,
+      "total_invalid_actions": 0
+    },
+    "risk_aware": {
+      "mean_asset_survival": 1.0,
+      "mean_burned_ha": 121.0,
+      "mean_return": -17.6798,
+      "median_return": -15.7952,
+      "n_scenarios": 12,
+      "total_invalid_actions": 0
+    }
+  },
+  "ranking_by_mean_return": [
+    "risk_aware",
+    "greedy",
+    "deterministic_fallback",
+    "random_valid",
+    "freeburn"
+  ],
+  "reward_config_version": "adaptive_reward_v0.1",
+  "sanity_checks": {
+    "risk_aware_beats_or_ties_freeburn": true,
+    "risk_aware_beats_or_ties_random_valid": true
+  },
+  "scenario_count": 12
+}

@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .adaption import AdaptionClient, AdaptionConfig, MissionBriefCompiler
+from .api_intelligence import build_intelligence_router
 from .api_schemas import (
     BenchmarkRequest,
     MissionBriefRequest,
@@ -230,6 +231,8 @@ def create_app(
     # ------------------------------------------------------------------
     # Health
     # ------------------------------------------------------------------
+    application.include_router(build_intelligence_router())
+
     @application.get("/api/health", tags=["Health"])
     def health() -> dict[str, Any]:
         return {

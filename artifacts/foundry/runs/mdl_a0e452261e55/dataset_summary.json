@@ -1,0 +1,149 @@
+{
+  "train_audit": {
+    "dataset_sha256": "d91f94bc1319b23cd5d0e0621d50ba3125517035e27d1db051dd18927fdff490",
+    "difficulty_distribution": {
+      "easy": 274,
+      "extreme": 274,
+      "hard": 273,
+      "medium": 234
+    },
+    "duplicate_experience_ids": 0,
+    "error_counts": {},
+    "format_detected": "observation_action",
+    "hard_constraint_violation_count": 0,
+    "imbalance_ratios": {
+      "primary_sector": 322.0,
+      "primary_task": 526.5,
+      "priority_asset": 53.4,
+      "strategy": null
+    },
+    "path": "artifacts/forge/exp_foundry_train_2000_n120/observation_action_train.jsonl",
+    "policy_distribution": {
+      "risk_aware": 1055
+    },
+    "primary_sector_distribution": {
+      "S00": 9,
+      "S01": 26,
+      "S02": 2,
+      "S10": 137,
+      "S11": 322,
+      "S12": 59,
+      "S13": 6,
+      "S20": 87,
+      "S21": 267,
+      "S22": 71,
+      "S23": 4,
+      "S30": 18,
+      "S31": 35,
+      "S32": 11,
+      "S33": 1
+    },
+    "primary_task_distribution": {
+      "hold": 2,
+      "suppress": 1053
+    },
+    "priority_asset_distribution": {
+      "asset_0": 100,
+      "asset_1": 77,
+      "asset_2": 62,
+      "asset_3": 15,
+      "none": 801
+    },
+    "quarantined": 0,
+    "scenario_family_distribution": {
+      "baseline_wildfire": 87,
+      "conflicting_tactical_objectives": 76,
+      "critical_infrastructure_protection": 56,
+      "dry_fuel_wildfire": 84,
+      "fire_containment_failure": 84,
+      "firebreak_defense": 65,
+      "high_uncertainty": 44,
+      "limited_resource": 84,
+      "multiple_simultaneous_fronts": 103,
+      "residential_asset_protection": 38,
+      "resource_exhaustion": 44,
+      "spotting_and_secondary_ignition": 84,
+      "steep_terrain_wildfire": 84,
+      "wind_driven_wildfire": 38,
+      "wind_shift": 84
+    },
+    "strategy_distribution": {
+      "flank_containment": 1055
+    },
+    "supervised_target_count": 1055,
+    "total_lines": 1055,
+    "valid_loaded": 1055
+  },
+  "train_count": 1055,
+  "train_path": "artifacts/forge/exp_foundry_train_2000_n120/observation_action_train.jsonl",
+  "train_sha256": "d91f94bc1319b23cd5d0e0621d50ba3125517035e27d1db051dd18927fdff490",
+  "train_skipped_count": 0,
+  "val_audit": {
+    "dataset_sha256": "3e9ac4141acefc69f6910df806d4f76ec51ca13bf7ee03fc0aeec3731b216fda",
+    "difficulty_distribution": {
+      "easy": 60,
+      "extreme": 56,
+      "hard": 45,
+      "medium": 58
+    },
+    "duplicate_experience_ids": 0,
+    "error_counts": {},
+    "format_detected": "observation_action",
+    "hard_constraint_violation_count": 0,
+    "imbalance_ratios": {
+      "primary_sector": 78.0,
+      "primary_task": 218.0,
+      "priority_asset": 13.9,
+      "strategy": null
+    },
+    "path": "artifacts/forge/exp_foundry_train_2000_n120/observation_action_val.jsonl",
+    "policy_distribution": {
+      "risk_aware": 219
+    },
+    "primary_sector_distribution": {
+      "S00": 1,
+      "S01": 1,
+      "S10": 18,
+      "S11": 78,
+      "S12": 16,
+      "S20": 14,
+      "S21": 69,
+      "S22": 13,
+      "S23": 1,
+      "S31": 7,
+      "S32": 1
+    },
+    "primary_task_distribution": {
+      "firebreak": 1,
+      "suppress": 218
+    },
+    "priority_asset_distribution": {
+      "asset_0": 19,
+      "asset_1": 32,
+      "asset_2": 19,
+      "asset_3": 10,
+      "none": 139
+    },
+    "quarantined": 0,
+    "scenario_family_distribution": {
+      "critical_infrastructure_protection": 42,
+      "firebreak_defense": 14,
+      "high_uncertainty": 28,
+      "limited_resource": 28,
+      "residential_asset_protection": 28,
+      "resource_exhaustion": 18,
+      "spotting_and_secondary_ignition": 14,
+      "steep_terrain_wildfire": 5,
+      "wind_driven_wildfire": 42
+    },
+    "strategy_distribution": {
+      "flank_containment": 219
+    },
+    "supervised_target_count": 219,
+    "total_lines": 219,
+    "valid_loaded": 219
+  },
+  "val_count": 219,
+  "val_path": "artifacts/forge/exp_foundry_train_2000_n120/observation_action_val.jsonl",
+  "val_skipped_count": 0
+}

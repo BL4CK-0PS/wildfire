@@ -7,6 +7,8 @@ Team:
 - Mithra: FastAPI integration, run manager, contracts, persistence, supporting backend.
 - Harsath: frontend dashboard, Canvas grid, controls, visualization.
 
+Learned policies (Foundry, Adaptive) are wired into the API and dashboard: see **[docs/INTEGRATION.md](docs/INTEGRATION.md)**.
+
 Read docs in order: project spec, architecture, team workstreams, shared contracts, 24-hour plan, Adaption integration, testing/evaluation, demo/submission.
 
 This is a build specification, not a claim that every listed feature already exists. Preserve working code and add only what is needed.
