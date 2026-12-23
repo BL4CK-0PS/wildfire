@@ -105,8 +105,8 @@ ${DETACH_CMD} "${VENV_PY}" -m uvicorn fireline.api:app \
 API_PID=$!
 echo "${API_PID}" > "${API_PID_FILE}"
 
-# React dashboard (needs Bun + `bun install` in frontend/); otherwise the legacy static page.
-if command -v bun >/dev/null 2>&1 && [[ -d "${PROJECT_DIR}/frontend/node_modules" ]]; then
+# The static dashboard is current. The older React one is opt-in: FIRELINE_UI=react (needs Bun).
+if [[ "${FIRELINE_UI:-}" == "react" ]] && command -v bun >/dev/null 2>&1 && [[ -d "${PROJECT_DIR}/frontend/node_modules" ]]; then
   echo "[start] UI: React dashboard (Bun)."
   (
     cd "${PROJECT_DIR}/frontend"
@@ -114,10 +114,8 @@ if command -v bun >/dev/null 2>&1 && [[ -d "${PROJECT_DIR}/frontend/node_modules
       exec ${DETACH_CMD} bun src/index.ts >>"${UI_LOG}" 2>&1 < /dev/null
   ) &
 else
-  echo "[start] UI: legacy static dashboard (install Bun and run 'bun install' in frontend/ for the React app)."
-  ${DETACH_CMD} "${VENV_PY}" -m http.server "${UI_PORT}" \
-  --bind "${UI_HOST}" \
-  --directory "${PROJECT_DIR}/frontend" \
+  echo "[start] UI: static dashboard."
+  ${DETACH_CMD} "${VENV_PY}" "${SCRIPT_DIR}/serve_ui.py" "${UI_HOST}" "${UI_PORT}" "${PROJECT_DIR}/frontend" \
   >>"${UI_LOG}" 2>&1 < /dev/null &
 fi
 UI_PID=$!

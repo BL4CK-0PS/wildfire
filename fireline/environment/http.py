@@ -49,6 +49,17 @@ class JsonClient:
         self._lock = threading.Lock()
         self._last = 0.0
 
+    def get_bytes(self, base: str, params: dict[str, Any]) -> bytes:
+        """GET base?params and return the raw body, for images."""
+        url = f"{base}?{urllib.parse.urlencode(params, safe=',:')}"
+        try:
+            status, body = self._get(url, self.timeout_s)
+        except (TimeoutError, OSError) as exc:  # URLError is an OSError
+            raise SourceError(f"unreachable ({type(exc).__name__})", code="unreachable") from exc
+        if status != 200:
+            raise SourceError(f"HTTP {status}", code="http_error", status=status)
+        return body
+
     def get_json(self, base: str, params: dict[str, Any]) -> tuple[Any, str]:
         """GET base?params → (decoded JSON, url). Retries timeouts, 429/5xx and empty bodies."""
         url = f"{base}?{urllib.parse.urlencode(params, safe=',')}" if params else base

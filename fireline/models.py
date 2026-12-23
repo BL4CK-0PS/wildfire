@@ -43,6 +43,14 @@ def wind_components(speed: float, dir_deg: float) -> tuple[float, float]:
     return speed * math.sin(theta), speed * math.cos(theta)
 
 
+def upsample(grid, size: int) -> np.ndarray:
+    """Bilinear resize of a square grid whose corners match the output corners."""
+    coarse = np.asarray(grid, dtype=np.float64)
+    at, to = np.linspace(0, 1, coarse.shape[0]), np.linspace(0, 1, size)
+    rows = np.array([np.interp(to, at, row) for row in coarse])
+    return np.array([np.interp(to, at, col) for col in rows.T]).T.astype(np.float32)
+
+
 def generate_elevation(rng: np.random.Generator, size: int = N) -> np.ndarray:
     """Generate smooth rolling terrain elevation (meters) with realistic slopes."""
     ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -92,6 +100,10 @@ class Scenario:
     wind_v: float | None = None
     initial_firebreaks: tuple[tuple[int, int], ...] = ()
     smooth_terrain: bool = True
+    # Square grid of real elevations (m), north row first; upsampled to the simulation grid.
+    elevation: tuple[tuple[float, ...], ...] | None = None
+    # Square grid of fuel load 0..1 from real land cover (0 = water); replaces synthetic fuel.
+    fuel: tuple[tuple[float, ...], ...] | None = None
 
     def resolved_wind(self) -> tuple[float, float]:
         if self.wind_u is not None and self.wind_v is not None:
@@ -154,6 +166,10 @@ class Scenario:
             "enable_spotting": self.enable_spotting,
             "smooth_terrain": self.smooth_terrain,
         }
+        if self.elevation is not None:  # omitted otherwise so existing hashes stay stable
+            payload["elevation"] = [list(row) for row in self.elevation]
+        if self.fuel is not None:
+            payload["fuel"] = [list(row) for row in self.fuel]
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()[:16]
 
@@ -342,6 +358,10 @@ class State:
             elevation = generate_elevation(rng, size)
         else:
             elevation = rng.normal(0.0, 1.0, (size, size)).astype(np.float32)
+        if sc.elevation is not None:
+            elevation = upsample(sc.elevation, size)
+        if sc.fuel is not None:
+            fuel = upsample(sc.fuel, size)
 
         wu, wv = sc.resolved_wind()
         wind_u = np.full((size, size), wu, dtype=np.float32)

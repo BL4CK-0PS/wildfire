@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THE FIRELINE · Past Fires</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="satellite/satellite.css">
+  <link rel="stylesheet" href="environment/env.css">
+</head>
+<body class="env-body">
+  <header class="sw-nav env-nav">
+    <a class="sw-brand" href="index.html" title="Operations dashboard"><span class="sw-brand-mark" aria-hidden="true">▲</span>THE FIRELINE</a>
+    <nav class="env-tabs" aria-label="Data workspaces">
+      <a href="satellite.html" class="env-tab">Satellite Imagery</a>
+      <a href="fires.html" class="env-tab is-on" aria-current="page">Past Fires</a>
+      <a href="environment.html#thermal" class="env-tab">Thermal Data</a>
+      <a href="environment.html#weather" class="env-tab">Weather</a>
+      <a href="environment.html#historical" class="env-tab">Historical Data</a>
+      <a href="environment.html#sources" class="env-tab">Data Sources</a>
+    </nav>
+  </header>
+
+  <main class="env-main">
+    <div class="env-view">
+      <p class="env-note">Real forest fires in India. Red marks are VIIRS fire detections on NASA satellite imagery (Suomi NPP, via NASA GIBS). Images load from NASA, so an internet connection is needed. The dashboard simulates these three fires.</p>
+
+      <article class="env-card">
+        <h2 class="env-h">Bandipur, Karnataka · 24 February 2019</h2>
+        <p class="env-note">Centred on 11.70° N, 76.60° E, next to the Nilgiris.</p>
+        <img width="1280" height="720" style="width:100%;height:auto" alt="Satellite view of Bandipur on 24 February 2019 with smoke plumes and fire detections" src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&amp;VERSION=1.3.0&amp;REQUEST=GetMap&amp;LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor,VIIRS_SNPP_Thermal_Anomalies_375m_All&amp;CRS=EPSG:4326&amp;BBOX=11.25,75.8,12.15,77.4&amp;WIDTH=1280&amp;HEIGHT=720&amp;FORMAT=image/jpeg&amp;TIME=2019-02-24">
+      </article>
+
+      <article class="env-card">
+        <h2 class="env-h">Similipal, Odisha · 5 March 2021</h2>
+        <p class="env-note">Centred on 21.80° N, 86.35° E.</p>
+        <img loading="lazy" width="1280" height="720" style="width:100%;height:auto" alt="Satellite view of Similipal on 5 March 2021 with haze and fire detections around the reserve" src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&amp;VERSION=1.3.0&amp;REQUEST=GetMap&amp;LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor,VIIRS_SNPP_Thermal_Anomalies_375m_All&amp;CRS=EPSG:4326&amp;BBOX=21.35,85.55,22.25,87.15&amp;WIDTH=1280&amp;HEIGHT=720&amp;FORMAT=image/jpeg&amp;TIME=2021-03-05">
+      </article>
+
+      <article class="env-card">
+        <h2 class="env-h">Uttarakhand, Nainital area · 26 April 2024</h2>
+        <p class="env-note">Centred on 29.40° N, 79.45° E.</p>
+        <img loading="lazy" width="1280" height="720" style="width:100%;height:auto" alt="Satellite view of the Uttarakhand hills on 26 April 2024 with smoke and fire detections" src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&amp;VERSION=1.3.0&amp;REQUEST=GetMap&amp;LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor,VIIRS_SNPP_Thermal_Anomalies_375m_All&amp;CRS=EPSG:4326&amp;BBOX=28.95,78.65,29.85,80.25&amp;WIDTH=1280&amp;HEIGHT=720&amp;FORMAT=image/jpeg&amp;TIME=2024-04-26">
+      </article>
+    </div>
+  </main>
+</body>
+</html>

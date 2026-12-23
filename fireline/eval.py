@@ -35,10 +35,12 @@ def run(sc: Scenario, policy: str):
     }
 
 
-def benchmark(steps: int = 48, seed: int = 7, out: str = "artifacts", *, write_artifacts: bool = True):
+def benchmark(steps: int = 48, seed: int = 7, out: str = "artifacts", *, write_artifacts: bool = True,
+              scenario: Scenario | None = None):
     rows = []
+    sc = scenario or Scenario(seed=seed, steps=steps)
     for p in ["freeburn", "greedy", "risk_aware"]:
-        z = run(Scenario(seed=seed, steps=steps), p)
+        z = run(sc, p)
         rows.append({k: v for k, v in z.items() if k != "state"})
     if write_artifacts:
         Path(out).mkdir(exist_ok=True, parents=True)

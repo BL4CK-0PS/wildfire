@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date as Date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -105,6 +105,13 @@ class RunControlResponse(APIModel):
 class BenchmarkRequest(APIModel):
     seed: int = 7
     steps: int = Field(default=48, ge=1, le=500)
+    # When given, this mission is benchmarked and its own seed/steps apply.
+    scenario: MissionConfig | None = None
+
+
+class PlaceScenarioRequest(APIModel):
+    query: str = Field(..., min_length=1, max_length=100)
+    date: Date | None = None
 
 
 class MissionBriefRequest(APIModel):

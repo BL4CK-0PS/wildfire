@@ -59,6 +59,8 @@ def mission_config_to_scenario(config: MissionConfig) -> Scenario:
         grid_size=int(config.grid_size),
         cell_size_m=float(config.cell_size_m),
         tick_minutes=float(config.tick_duration_min),
+        elevation=tuple(map(tuple, config.elevation)) if config.elevation else None,
+        fuel=tuple(map(tuple, config.fuel)) if config.fuel else None,
     )
     scenario.validate()
     return scenario

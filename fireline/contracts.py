@@ -258,6 +258,24 @@ class MissionConfig(StrictModel):
     provenance: str = "synthetic_benchmark"
     physics_version: str = "ca_ref_v1"
     policy_version: str = "kishanth_v1"
+    elevation: list[list[float]] | None = Field(None, min_length=2, max_length=64)
+    fuel: list[list[float]] | None = Field(None, min_length=2, max_length=64)
+
+    @model_validator(mode="after")
+    def validate_fuel(self) -> "MissionConfig":
+        if self.fuel is not None:
+            n = len(self.fuel)
+            if any(len(row) != n or not all(0.0 <= v <= 1.0 for v in row) for row in self.fuel):
+                raise ValueError("fuel must be a square grid of values between 0 and 1")
+        return self
+
+    @model_validator(mode="after")
+    def validate_elevation(self) -> "MissionConfig":
+        if self.elevation is not None:
+            n = len(self.elevation)
+            if any(len(row) != n or not all(-500.0 <= v <= 9000.0 for v in row) for row in self.elevation):
+                raise ValueError("elevation must be a square grid of metres between -500 and 9000")
+        return self
 
     @model_validator(mode="after")
     def validate_asset_ids(self) -> "MissionConfig":

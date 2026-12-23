@@ -24,6 +24,7 @@ from .adaption import AdaptionClient, AdaptionConfig, MissionBriefCompiler
 from .api_intelligence import build_intelligence_router
 from .api_schemas import (
     BenchmarkRequest,
+    PlaceScenarioRequest,
     MissionBriefRequest,
     MissionBriefResponse,
     RunControlResponse,
@@ -41,6 +42,8 @@ from .api_schemas import (
     WeatherRefreshResponse,
     WeatherStatusResponse,
 )
+from .environment.http import JsonClient, SourceError
+from .places import PlaceError, build_place_scenario
 from .application import RunManager, SimulationOrchestrator, mission_config_to_scenario
 from .contracts import SCHEMA_VERSION
 from .eval import benchmark, run
@@ -165,6 +168,7 @@ def create_app(
     application.state.imagery_service = resolved_imagery
     application.state.environment_service = environment_service
     application.include_router(environment_router)
+    application.state.place_client = JsonClient(timeout_s=15.0, retries=1)
 
     cors_origins = [
         "http://localhost:3000",
@@ -254,7 +258,22 @@ def create_app(
 
     @application.post("/api/benchmark", tags=["Benchmarks"])
     def bench(q: BenchmarkRequest) -> list[dict[str, Any]]:
-        return benchmark(q.steps, q.seed, write_artifacts=False)
+        sc = mission_config_to_scenario(q.scenario) if q.scenario else None
+        return benchmark(q.steps, q.seed, write_artifacts=False, scenario=sc)
+
+    @application.post("/api/places/scenario", tags=["Places"])
+    def place_scenario(q: PlaceScenarioRequest, request: Request) -> dict[str, Any]:
+        date = q.date.isoformat() if q.date else None
+        try:
+            return build_place_scenario(q.query, date, request.app.state.place_client)
+        except PlaceError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except SourceError as exc:
+            if exc.status == 429:
+                raise HTTPException(status_code=503, detail="The weather service is busy. Wait a minute, then try again.") from exc
+            raise HTTPException(status_code=502, detail=f"A map or weather service failed: {exc}") from exc
+        except (KeyError, IndexError) as exc:
+            raise HTTPException(status_code=502, detail="The weather service sent an incomplete reply.") from exc
 
     # ------------------------------------------------------------------
     # Background Simulation Runs

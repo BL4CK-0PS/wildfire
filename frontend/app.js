@@ -250,6 +250,20 @@
     els.windSpeedInput.value = sc.wind_speed;
     els.windDirInput.value = sc.wind_dir_deg;
     els.moistureInput.value = sc.moisture;
+    followSite(sc);
+  }
+
+  // Point the satellite panel, map and weather panel at the scenario's location.
+  function followSite(sc) {
+    state.siteBbox = sc.lat == null ? null
+      : { west: sc.lon - 0.25, south: sc.lat - 0.2, east: sc.lon + 0.25, north: sc.lat + 0.2 };
+    if (!state.siteBbox) return;
+    state.satellite.defaultBbox = state.siteBbox;
+    state.imagery.view = null;
+    loadSatelliteObservations();
+    renderSatellitePanel();
+    renderWeatherPanel();
+    scheduleMapRedraw();
   }
 
   function readConfigFromForm() {
@@ -300,7 +314,8 @@
   }
 
   async function loadDemoPlayback() {
-    const data = await fetchJson('data/demo_playback.json');
+    // Optional offline playback; without it the dashboard still runs on the backend.
+    const data = await fetchJson('data/demo_playback.json').catch(() => null);
     state.demoRuns = data;
     // local artifact benchmark (real saved metrics)
     try {
@@ -1185,7 +1200,7 @@
     satCtx.fillStyle = '#ffd9a8';
     satCtx.font = 'bold 12px Consolas, monospace';
     satCtx.textAlign = 'left';
-    satCtx.fillText('Monitored region (Nilgiris bbox)', bx1 + 6, by1 - 6);
+    satCtx.fillText('Monitored region', bx1 + 6, by1 - 6);
 
     // 4) FIRMS hotspots at their original WGS-84 coordinates
     const projected = [];
@@ -1738,9 +1753,9 @@
     els.satFreshness.textContent = (st.state === 'offline' && st.observation_count > 0)
       ? `CACHED (${String(st.observation_freshness || 'unknown').toUpperCase()})`
       : (st.observation_freshness ? st.observation_freshness.toUpperCase() : '—');
-    els.satCount.textContent = `${st.observation_count_in_bbox} in bbox / ${st.observation_count} total`;
+    els.satCount.textContent = `${state.siteBbox ? state.satellite.totalMatching || 0 : st.observation_count_in_bbox} in bbox / ${st.observation_count} total`;
 
-    const bb = st.default_bbox || state.satellite.defaultBbox;
+    const bb = state.siteBbox || st.default_bbox || state.satellite.defaultBbox;
     els.satBbox.textContent = `${bb.west.toFixed(2)}–${bb.east.toFixed(2)}E, ${bb.south.toFixed(2)}–${bb.north.toFixed(2)}N`;
 
     if (state.satellite.error) {
@@ -1761,7 +1776,7 @@
     } else if (st.state === 'no_data') {
       const polled = !!st.last_successful_ingestion;
       els.satMessage.textContent = polled
-        ? 'NASA FIRMS reachable — zero active-fire detections returned for the monitored Nilgiris region.'
+        ? 'NASA FIRMS reachable — zero active-fire detections returned for the monitored region.'
         : 'Provider configured. No ingestion run completed yet (click Refresh FIRMS to poll).';
       els.satMessage.style.color = '#bcb7ab';
     } else {
@@ -1829,7 +1844,7 @@
     try {
       const st = await fetchJson(`${state.api.base}/api/satellite/status`, { method: 'GET' });
       state.satellite.status = st;
-      if (st && st.default_bbox) state.satellite.defaultBbox = st.default_bbox;
+      if (st && st.default_bbox) state.satellite.defaultBbox = state.siteBbox || st.default_bbox;
       state.satellite.error = null;
       renderSatellitePanel();
       return st;
@@ -1855,6 +1870,7 @@
     if (hours) params.set('hours', hours);
     if (satFilter) params.set('satellite', satFilter);
     params.set('limit', '1000');
+    if (state.siteBbox) Object.entries(state.siteBbox).forEach(([k, v]) => params.set(k, v.toFixed(4)));
 
     try {
       const data = await fetchJson(`${state.api.base}/api/satellite/observations?${params.toString()}`, { method: 'GET' });
@@ -1862,7 +1878,7 @@
       state.satellite.observations = data.observations || [];
       state.satellite.totalMatching = data.total_matching ?? state.satellite.observations.length;
       state.satellite.truncated = !!data.truncated;
-      if (data.default_bbox) state.satellite.defaultBbox = data.default_bbox;
+      if (data.default_bbox) state.satellite.defaultBbox = state.siteBbox || data.default_bbox;
       renderSatellitePanel();
       renderCurrentFrame();
       return state.satellite.observations;
@@ -1889,6 +1905,7 @@
       const res = await fetch(`${state.api.base}/api/satellite/refresh`, {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: state.siteBbox ? JSON.stringify(state.siteBbox) : undefined,
       });
       const text = await res.text();
       let data = null;
@@ -1946,6 +1963,15 @@
       return;
     }
     const activePolicy = els.policySelect.value;
+    const best = rows.slice().sort((a, b) =>
+      (b.asset_survival - a.asset_survival) || (a.burned_area_ha - b.burned_area_ha))[0];
+    const base = rows.find(r => r.policy === 'freeburn');
+    const helped = !base || best.asset_survival > base.asset_survival || best.burned_area_ha < 0.95 * base.burned_area_ha;
+    const verdict = helped
+      ? `Best for this fire: <strong>${rows
+        .filter(r => r.asset_survival === best.asset_survival && r.burned_area_ha === best.burned_area_ha)
+        .map(r => escapeHtml(policyLabel(r.policy))).join(' and ')}</strong>.`
+      : 'No policy made a real difference to this fire.';
     els.resultsBody.innerHTML = rows.map(r => {
       const active = r.policy === activePolicy ? 'active-row' : '';
       const surv = r.asset_survival == null ? 'n/a' : pct(r.asset_survival);
@@ -1959,6 +1985,7 @@
         <td>${contain}</td>
       </tr>`;
     }).join('');
+    els.resultsBody.innerHTML += `<tr><td colspan="6">${verdict}</td></tr>`;
 
     if (source === 'live_api') {
       els.resultsNote.innerHTML = `Live API benchmark loaded from <code>POST /api/benchmark</code> (real engine output). Selected policy: <strong>${escapeHtml(policyLabel(activePolicy))}</strong>.`;
@@ -1987,7 +2014,7 @@
     setPill(els.simStatusPill, 'SIM: RUNNING BENCHMARK', 'pill-warn');
     els.btnRunBenchmark.disabled = true;
     try {
-      const body = { seed: cfg.seed, steps: cfg.steps };
+      const body = { seed: cfg.seed, steps: cfg.steps, scenario: buildScenarioPayload().scenario };
       const data = await fetchJson(`${state.api.base}/api/benchmark`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2106,7 +2133,7 @@
     const cfg = readConfigFromForm();
     const sc = state.scenario || {};
     const payload = {
-      scenario_id: sc.id || 'default_ooty_64x64',
+      scenario_id: sc.id || 'custom',
       seed: cfg.seed,
       steps: cfg.steps,
       wind_speed: cfg.wind_speed,
@@ -2122,6 +2149,8 @@
     if (Array.isArray(sc.asset_ids) && sc.asset_ids.length === sc.assets?.length) {
       payload.asset_ids = sc.asset_ids;
     }
+    if (sc.elevation) payload.elevation = sc.elevation;
+    if (sc.fuel) payload.fuel = sc.fuel;
     return { scenario: payload, policy: cfg.policy };
   }
 
@@ -2388,6 +2417,21 @@
       return;
     }
     if (els.btnWxRefresh) els.btnWxRefresh.disabled = state.weather.refreshing;
+    const site = state.scenario && state.scenario.weather;
+    if (site) { // the simulated place's own weather replaces the fixed monitoring station
+      setPill(els.wxStatusPill, 'WX: SIMULATED PLACE', 'pill-ok');
+      setPill(els.wxPanelPill, 'SIMULATED PLACE', 'pill-ok');
+      els.wxTemp.textContent = `${Number(site.temperature_c).toFixed(1)} °C`;
+      els.wxHumidity.textContent = `${Number(site.humidity_pct).toFixed(0)}%`;
+      els.wxWind.textContent = `${Number(site.wind_ms).toFixed(1)} m/s from ${Math.round(site.wind_from_deg)}°`;
+      els.wxPrecip.textContent = '—';
+      els.wxObserved.textContent = site.when;
+      els.wxFreshness.textContent = 'AS SIMULATED';
+      els.wxMessage.textContent = `Weather used for ${state.scenario.name}.`; els.wxMessage.style.color = '';
+      els.wxForecastList.innerHTML = '';
+      if (els.btnWxRefresh) els.btnWxRefresh.disabled = true;
+      return;
+    }
     if (!st) return;
     const pClass = wxPillClass(st);
     setPill(els.wxStatusPill, `WX: ${st.state_label}`, pClass);
@@ -2484,8 +2528,42 @@
     }
   }
 
+  // ---------- Simulate a user-entered place ----------
+  async function simulatePlace() {
+    const input = document.getElementById('placeInput');
+    const button = document.getElementById('btnSimulatePlace');
+    if (!input || !button) return;
+    const query = input.value.trim();
+    if (!query) { setAction('Type a place name or "lat, lon" first.', true); return; }
+    if (!state.api.available) { setAction('Start the backend to simulate a place.', true); return; }
+    const date = document.getElementById('placeDate').value || null;
+    button.disabled = true;
+    setAction(`Looking up ${query}…`);
+    try {
+      const sc = await fetchJson(`${state.api.base}/api/places/scenario`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, date })
+      });
+      state.scenarios = state.scenarios.filter(s => s.id !== sc.id).concat(sc);
+      let opt = Array.from(els.scenarioSelect.options).find(o => o.value === sc.id);
+      if (!opt) { opt = document.createElement('option'); els.scenarioSelect.appendChild(opt); }
+      opt.value = sc.id;
+      opt.textContent = sc.name;
+      applyScenarioToForm(sc);
+      await createBackendRun({ autoStart: false });
+      await startBackendSimulation(); // also begins fetching frames
+    } catch (err) {
+      setAction(`Could not simulate that place: ${(err.data && err.data.detail) || err.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   // ---------- Events / UI wiring ----------
   function bindEvents() {
+    const placeForm = document.getElementById('placeForm');
+    if (placeForm) placeForm.addEventListener('submit', (e) => { e.preventDefault(); simulatePlace(); });
     els.scenarioSelect.addEventListener('change', () => {
       const sc = getScenarioById(els.scenarioSelect.value);
       applyScenarioToForm(sc);
@@ -2811,6 +2889,7 @@
     } catch (err) {
       console.error(err);
       setAction(`Failed to load local dashboard data: ${err.message}`, true);
+      els.dataBanner.innerHTML = '<strong>Dashboard failed to load its data files.</strong> Check that <code>frontend/data/scenarios.json</code> exists, then reload the page.';
       els.resultsBody.innerHTML = '<tr><td colspan="6" class="muted">Failed to load local data files.</td></tr>';
       return;
     }

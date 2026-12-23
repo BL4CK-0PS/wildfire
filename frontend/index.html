@@ -3,41 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>THE FIRELINE — Wildfire Operations Dashboard</title>
-  <meta name="description" content="Offline wildfire simulation dashboard for THE FIRELINE (OOTY HACKS 2026).">
+  <title>Fireline: simulate a wildfire</title>
+  <meta name="description" content="Offline wildfire simulation dashboard for THE FIRELINE.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <div class="app" id="app">
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C13.5 6 10.5 7.2 10.5 10.2C10.5 12.1 11.8 13.1 11.8 15.2C11.8 18.2 9.8 19.2 9.8 22C13.2 21.6 16 19.5 16 15.8C16 13.1 14.7 11.6 13.8 9.7C13.1 8.2 13.1 6.2 13.8 4.6C12.6 4.8 11.2 3.8 12 2Z" fill="#F2B06A"/>
-            <path d="M12 21.5C9.6 21.5 7.5 19.8 7.5 17.2C7.5 15.2 8.7 14.1 9.8 12.8C9.8 14.4 10.8 15.2 11.8 16.1C11.6 14.9 12.1 13.8 13 12.8C13.3 14.4 14.8 15.2 14.8 17.1C14.8 19.8 13.2 21.5 12 21.5Z" fill="#E07A4A"/>
-          </svg>
-        </div>
-        <div>
-          <p class="eyebrow">OOTY HACKS 2026 / MISSION 01</p>
-          <h1>THE FIRELINE</h1>
-          <p class="subtitle">Wildfire simulation &amp; containment operations dashboard</p>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <a class="pill pill-neutral workspace-link" href="satellite.html" title="Open the NASA GIBS satellite imagery workspace">SATELLITE MONITORING ↗</a>
-        <a class="pill pill-neutral workspace-link" href="environment.html#thermal" title="Open the thermal, weather and historical environmental data workspace">ENVIRONMENTAL DATA ↗</a>
-        <div class="status-cluster">
-          <span class="pill pill-neutral" id="apiStatusPill" title="Backend API status">API: CHECKING</span>
-          <span class="pill pill-muted" id="satStatusPill" title="NASA FIRMS satellite feed status">SAT: CHECKING</span>
-          <span class="pill pill-muted" id="wxStatusPill" title="Open-Meteo weather feed status">WX: CHECKING</span>
-          <span class="pill pill-muted" id="modePill" title="Current data mode">MODE: CHECKING</span>
-          <span class="pill pill-muted" id="simStatusPill" title="Simulation/playback status">SIM: IDLE</span>
-        </div>
-        <div class="meta-cluster">
-          <div><span>Grid</span><strong>64×64</strong> <span class="muted-inline">(100 m/cell)</span></div>
-          <div><span>Tick</span><strong>10 min</strong> <span class="muted-inline">external step</span></div>
-        </div>
+      <h1>Fireline</h1>
+      <nav aria-label="Workspaces">
+        <a href="index.html" aria-current="page">Simulate</a>
+        <a class="workspace-link" href="satellite.html">Satellite</a>
+        <a class="workspace-link" href="fires.html">Past fires</a>
+        <a class="workspace-link" href="environment.html#thermal">Environment</a>
+      </nav>
+      <div class="status-cluster">
+        <span class="pill pill-neutral" id="apiStatusPill" title="Backend API status">API: CHECKING</span>
+        <span class="pill pill-muted" id="satStatusPill" title="NASA FIRMS satellite feed status">SAT: CHECKING</span>
+        <span class="pill pill-muted" id="wxStatusPill" title="Open-Meteo weather feed status">WX: CHECKING</span>
+        <span class="pill pill-muted" id="modePill" title="Current data mode">MODE: CHECKING</span>
+        <span class="pill pill-muted" id="simStatusPill" title="Simulation/playback status">SIM: IDLE</span>
       </div>
     </header>
 
@@ -47,21 +33,45 @@
 
     <main class="workspace">
       <!-- LEFT COLUMN: controls -->
-      <section class="panel col-left" aria-labelledby="controls-heading">
-        <div class="panel-header">
-          <h2 id="controls-heading">Scenario &amp; Controls</h2>
-          <span class="panel-sub">Mission setup</span>
-        </div>
-        <div class="panel-body">
+      <section class="col-left panel-stack" aria-label="Scenario and controls">
+        <div class="panel panel-body">
+          <form id="placeForm">
+            <label class="field">
+              <span>Place to simulate</span>
+              <input id="placeInput" type="text" maxlength="100" placeholder="Town name or lat, lon">
+            </label>
+            <label class="field">
+              <span>Weather date, blank for today</span>
+              <input id="placeDate" type="date">
+            </label>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnSimulatePlace" type="submit">Simulate this place</button>
+            </div>
+</form>
+          <div class="divider"></div>
           <label class="field">
             <span>Scenario</span>
             <select id="scenarioSelect"></select>
           </label>
           <p class="hint" id="scenarioDescription">Loading scenario…</p>
-
-          <div class="divider"></div>
-
-          <div class="field-grid">
+          <div class="btn-row">
+            <button class="btn" id="btnLoadScenario" type="button">Load</button>
+            <button class="btn" id="btnStart" type="button">Start</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btnPause" type="button">Pause</button>
+            <button class="btn" id="btnResume" type="button">Resume</button>
+            <button class="btn" id="btnStep" type="button" title="Advance exactly one 10-min simulation tick">Step +1</button>
+            <button class="btn" id="btnReset" type="button">Reset</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" id="btnRunBenchmark" type="button">Compare policies</button>
+          </div>
+          <p class="hint" id="actionStatus" aria-live="polite"></p>
+        </div>
+        <details class="panel fold">
+<summary>Fire settings</summary>
+<div class="panel-body"><div class="field-grid">
             <label class="field field-inline">
               <span>Seed</span>
               <input id="seedInput" type="number" min="0" max="2147483647" step="1" value="7">
@@ -93,32 +103,12 @@
               <input id="moistureInput" type="number" min="0.05" max="0.8" step="0.01" value="0.25">
             </label>
           </div>
-          <p class="hint" id="configNote">Scenario values can be edited for live API runs. Local playback uses the precomputed demo scenario.</p>
+          <p class="hint" id="configNote">Change any value, then press Load.</p></div>
+</details>
 
-          <div class="divider"></div>
-
-          <div class="btn-row">
-            <button class="btn btn-primary" id="btnLoadScenario" type="button">Load Scenario</button>
-            <button class="btn" id="btnStart" type="button">Start</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn" id="btnPause" type="button">Pause</button>
-            <button class="btn" id="btnResume" type="button">Resume</button>
-            <button class="btn" id="btnStep" type="button" title="Advance exactly one 10-min simulation tick">Step +1</button>
-            <button class="btn" id="btnReset" type="button">Reset</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" id="btnRunBenchmark" type="button">Run Benchmark (API)</button>
-          </div>
-          <p class="hint" id="actionStatus" aria-live="polite"></p>
-        </div>
-
-        <div class="panel-header panel-header-sub">
-          <h2>Visualization Layers</h2>
-          <span class="panel-sub">64×64 overlays</span>
-        </div>
-        <div class="panel-body panel-body-tight">
-          <div class="layer-list" id="layerList">
+        <details class="panel fold">
+<summary>Map layers</summary>
+<div class="panel-body"><div class="layer-list" id="layerList">
             <label class="layer-item"><input type="checkbox" data-layer="terrain" checked><span class="layer-swatch" style="background:#6a7a5f"></span><span>Terrain / elevation</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="fuel"><span class="layer-swatch" style="background:#7a9a5a"></span><span>Fuel load</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="fire" checked><span class="layer-swatch" style="background:#ff6a3d"></span><span>Active fire / intensity</span></label>
@@ -133,21 +123,22 @@
             <label class="layer-item"><input type="checkbox" data-layer="imagery" checked><span class="layer-swatch" style="background:#4f6f8f"></span><span>Satellite imagery (NASA GIBS)</span><span class="layer-note">MAP</span></label>
             <label class="layer-item"><input type="checkbox" data-layer="gridlines"><span class="layer-swatch" style="background:#88938d"></span><span>Gridlines</span></label>
           </div>
-          <p class="hint">"Risk heat" is a local UI visualization derived from the displayed frame (for situational awareness). Satellite imagery (NASA GIBS, daily) and FIRMS hotspots (~375 m VIIRS pixels) appear only on the Satellite map, in WGS-84 coordinates. Simulated fire appears only on the Sim Grid, which is not georeferenced.</p>
-        </div>
+          <p class="hint">"Risk heat" is a local UI visualization derived from the displayed frame (for situational awareness). Satellite imagery (NASA GIBS, daily) and FIRMS hotspots (~375 m VIIRS pixels) appear only on the Satellite map, in WGS-84 coordinates. Simulated fire appears only on the Sim Grid, which is not georeferenced.</p></div>
+</details>
+
       </section>
 
       <!-- CENTER COLUMN: map + timeline -->
       <section class="panel col-center" aria-labelledby="map-heading">
         <div class="panel-header">
           <div>
-            <h2 id="map-heading">Operational Map</h2>
+            <h2 id="map-heading">Map</h2>
             <span class="panel-sub" id="mapSubtitle">64×64 grid · 100 m cells · click a cell to inspect</span>
           </div>
           <div class="panel-header-actions">
             <div class="seg seg-compact" role="tablist" aria-label="Map view mode">
-              <button class="seg-btn active" id="btnViewSim" type="button" role="tab" aria-selected="true">Sim Grid</button>
-              <button class="seg-btn" id="btnViewSat" type="button" role="tab" aria-selected="false">Satellite map</button>
+              <button class="seg-btn active" id="btnViewSim" type="button" role="tab" aria-selected="true">Grid</button>
+              <button class="seg-btn" id="btnViewSat" type="button" role="tab" aria-selected="false">Satellite</button>
             </div>
             <span class="pill pill-muted" id="frameSourcePill">FRAME: LOCAL DEMO</span>
             <span class="pill pill-muted" id="imageryPill" hidden title="NASA GIBS imagery date status">IMAGERY: —</span>
@@ -155,12 +146,12 @@
         </div>
 
         <div class="metrics-strip" id="metricsStrip">
-          <div class="metric"><span class="metric-label">Sim Time</span><span class="metric-value" id="mTime">T+00:00</span></div>
-          <div class="metric"><span class="metric-label">Burned Area</span><span class="metric-value" id="mBurned">0 ha</span></div>
-          <div class="metric"><span class="metric-label">Active Front</span><span class="metric-value" id="mActive">0 cells</span></div>
+          <div class="metric"><span class="metric-label">Time</span><span class="metric-value" id="mTime">T+00:00</span></div>
+          <div class="metric"><span class="metric-label">Burned</span><span class="metric-value" id="mBurned">0 ha</span></div>
+          <div class="metric"><span class="metric-label">Burning</span><span class="metric-value" id="mActive">0 cells</span></div>
           <div class="metric"><span class="metric-label">Containment</span><span class="metric-value" id="mContain">100%</span></div>
-          <div class="metric"><span class="metric-label">Assets Safe</span><span class="metric-value" id="mAssets">0/0</span></div>
-          <div class="metric"><span class="metric-label">Drops / Breaks</span><span class="metric-value" id="mOps">0 / 0</span></div>
+          <div class="metric"><span class="metric-label">Assets safe</span><span class="metric-value" id="mAssets">0/0</span></div>
+          <div class="metric"><span class="metric-label">Drops / breaks</span><span class="metric-value" id="mOps">0 / 0</span></div>
         </div>
 
         <div class="imagery-bar" id="imageryBar" hidden>
@@ -182,7 +173,7 @@
             <div class="date-nav">
               <button class="btn btn-sm" id="btnMapZoomIn" type="button" aria-label="Zoom in">+</button>
               <button class="btn btn-sm" id="btnMapZoomOut" type="button" aria-label="Zoom out">−</button>
-              <button class="btn btn-sm" id="btnMapReset" type="button" title="Fit the monitored Nilgiris region">Nilgiris</button>
+              <button class="btn btn-sm" id="btnMapReset" type="button" title="Fit the simulated region">Recentre</button>
             </div>
           </div>
           <label class="chk-inline"><input type="checkbox" id="chkMatchDate"> Hotspots acquired on imagery date only</label>
@@ -209,7 +200,7 @@
 
           <aside class="inspect-panel" aria-labelledby="inspect-heading">
             <div class="inspect-header">
-              <h3 id="inspect-heading">Cell / Unit Inspection</h3>
+              <h3 id="inspect-heading">Inspect</h3>
               <span class="panel-sub" id="inspectCoord">No cell selected</span>
             </div>
             <div class="inspect-body" id="inspectBody">
@@ -219,7 +210,7 @@
         </div>
 
         <div class="panel-header panel-header-sub">
-          <h2>Simulation Timeline</h2>
+          <h2>Timeline</h2>
           <span class="panel-sub" id="timelineLabel">Tick 0 / 0</span>
         </div>
         <div class="panel-body">
@@ -241,12 +232,69 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: satellite + results + adaption -->
-      <section class="col-right panel-stack">
-        <div class="panel" aria-labelledby="satellite-heading" id="satellitePanel">
-          <div class="panel-header">
+      <!-- RIGHT COLUMN: comparison, then supporting data -->
+      <section class="col-right panel-stack" aria-label="Results and data">
+        <div class="panel" aria-labelledby="results-heading"><div class="panel-header">
+            <h2 id="results-heading">Policy comparison</h2>
+            
+          </div>
+          <div class="results-controls">
+            <div class="seg" role="radiogroup" aria-label="Result source">
+              <button class="seg-btn active" id="btnResultLive" type="button" data-source="live">Live API</button>
+              <button class="seg-btn" id="btnResultArtifact" type="button" data-source="artifact">Saved artifact</button>
+            </div>
+          </div>
+          <div class="results-note" id="resultsNote">
+            Live API mode calls <code>POST /api/benchmark</code> for real engine metrics. No fake numbers are shown.
+          </div>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Policy</th>
+                  <th>Burned (ha)</th>
+                  <th>Asset survival</th>
+                  <th>Drops</th>
+                  <th>Firebreaks</th>
+                  <th>Containment</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+                <tr><td colspan="6" class="muted">No benchmark loaded yet. Click “Run Benchmark (API)” or switch to “Saved artifact”.</td></tr>
+              </tbody>
+            </table>
+          </div></div>
+        <details class="panel fold" id="weatherPanel">
+<summary>Live weather</summary>
+<div class="panel-header">
             <div>
-              <h2 id="satellite-heading">Satellite Intelligence</h2>
+              <h2 id="weather-heading">Weather</h2>
+              <span class="panel-sub">Open-Meteo</span>
+            </div>
+            <span class="pill pill-muted" id="wxPanelPill">CHECKING</span>
+          </div>
+          <div class="panel-body">
+            <div class="sat-meta-grid">
+              <div class="sat-kv"><span class="k">Temperature</span><span class="v" id="wxTemp">—</span></div>
+              <div class="sat-kv"><span class="k">Rel. humidity</span><span class="v" id="wxHumidity">—</span></div>
+              <div class="sat-kv"><span class="k">Wind (10 m)</span><span class="v" id="wxWind">—</span></div>
+              <div class="sat-kv"><span class="k">Precipitation</span><span class="v" id="wxPrecip">—</span></div>
+              <div class="sat-kv"><span class="k">Observed (UTC)</span><span class="v" id="wxObserved">Never</span></div>
+              <div class="sat-kv"><span class="k">Freshness</span><span class="v" id="wxFreshness">—</span></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-sm" id="btnWxRefresh" type="button">Refresh Weather</button>
+            </div>
+            <p class="hint" id="wxMessage">Checking backend weather status…</p>
+            <div class="wx-forecast-list" id="wxForecastList"></div>
+          </div>
+</details>
+
+        <details class="panel fold" id="satellitePanel">
+<summary>Satellite detections</summary>
+<div class="panel-header">
+            <div>
+              <h2 id="satellite-heading">NASA FIRMS</h2>
               <span class="panel-sub">NASA FIRMS VIIRS NRT</span>
             </div>
             <span class="pill pill-muted" id="satPanelPill">CHECKING</span>
@@ -293,69 +341,12 @@
           <div class="sat-obs-list" id="satObsList">
             <div class="history-item muted">No satellite observations loaded.</div>
           </div>
-        </div>
+</details>
 
-        <div class="panel" aria-labelledby="weather-heading" id="weatherPanel">
-          <div class="panel-header">
-            <div>
-              <h2 id="weather-heading">Weather Conditions</h2>
-              <span class="panel-sub">Open-Meteo (Ooty / Nilgiris)</span>
-            </div>
-            <span class="pill pill-muted" id="wxPanelPill">CHECKING</span>
-          </div>
-          <div class="panel-body">
-            <div class="sat-meta-grid">
-              <div class="sat-kv"><span class="k">Temperature</span><span class="v" id="wxTemp">—</span></div>
-              <div class="sat-kv"><span class="k">Rel. humidity</span><span class="v" id="wxHumidity">—</span></div>
-              <div class="sat-kv"><span class="k">Wind (10 m)</span><span class="v" id="wxWind">—</span></div>
-              <div class="sat-kv"><span class="k">Precipitation</span><span class="v" id="wxPrecip">—</span></div>
-              <div class="sat-kv"><span class="k">Observed (UTC)</span><span class="v" id="wxObserved">Never</span></div>
-              <div class="sat-kv"><span class="k">Freshness</span><span class="v" id="wxFreshness">—</span></div>
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-sm" id="btnWxRefresh" type="button">Refresh Weather</button>
-            </div>
-            <p class="hint" id="wxMessage">Checking backend weather status…</p>
-            <div class="wx-forecast-list" id="wxForecastList"></div>
-          </div>
-        </div>
-
-        <div class="panel" aria-labelledby="results-heading">
-          <div class="panel-header">
-            <h2 id="results-heading">Baseline vs Optimized</h2>
-            <span class="panel-sub">Policy comparison</span>
-          </div>
-          <div class="results-controls">
-            <div class="seg" role="radiogroup" aria-label="Result source">
-              <button class="seg-btn active" id="btnResultLive" type="button" data-source="live">Live API</button>
-              <button class="seg-btn" id="btnResultArtifact" type="button" data-source="artifact">Saved artifact</button>
-            </div>
-          </div>
-          <div class="results-note" id="resultsNote">
-            Live API mode calls <code>POST /api/benchmark</code> for real engine metrics. No fake numbers are shown.
-          </div>
-          <div class="table-wrap">
-            <table class="results-table">
-              <thead>
-                <tr>
-                  <th>Policy</th>
-                  <th>Burned (ha)</th>
-                  <th>Asset survival</th>
-                  <th>Drops</th>
-                  <th>Firebreaks</th>
-                  <th>Containment</th>
-                </tr>
-              </thead>
-              <tbody id="resultsBody">
-                <tr><td colspan="6" class="muted">No benchmark loaded yet. Click “Run Benchmark (API)” or switch to “Saved artifact”.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel" aria-labelledby="adaption-heading">
-          <div class="panel-header">
-            <h2 id="adaption-heading">Adaption Directive &amp; History</h2>
+        <details class="panel fold">
+<summary>Decision history</summary>
+<div class="panel-header">
+            <h2 id="adaption-heading">Current directive</h2>
             <span class="panel-sub">Tactical AI trace</span>
           </div>
           <div class="directive-summary" id="directiveSummary">
@@ -372,31 +363,12 @@
           <div class="history-list" id="historyList">
             <div class="history-item muted">Loading history…</div>
           </div>
-        </div>
+</details>
 
-        <div class="panel" aria-labelledby="notes-heading">
-          <div class="panel-header">
-            <h2 id="notes-heading">Run / System Notes</h2>
-            <span class="panel-sub">Integration status</span>
-          </div>
-          <div class="panel-body">
-            <div class="scenario-meta" id="systemNotes">
-              <div><dt>Backend endpoints used</dt><dd>/api/health, /api/runs/*, /api/benchmark, /api/satellite/*, /api/weather/*</dd></div>
-              <div><dt>Simulation playback</dt><dd>Live backend frames when API online; labeled local demo fallback when offline</dd></div>
-              <div><dt>Satellite data</dt><dd>NASA FIRMS VIIRS NRT hotspots (~375 m, WGS-84, unaligned) · NASA GIBS daily Corrected Reflectance imagery (EPSG:4326)</dd></div>
-              <div><dt>Weather data</dt><dd>Open-Meteo current analysis + hourly forecast (UTC)</dd></div>
-            </div>
-            <p class="hint">This dashboard is frontend-only. It does not modify simulation logic, contracts, or backend modules.</p>
-          </div>
-        </div>
       </section>
     </main>
-
-    <footer class="footer">
-      <p><strong>THE FIRELINE</strong> frontend dashboard (Harsath) · Local/offline-capable UI · Real engine metrics via API when backend is running · No external CDN assets.</p>
-    </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20261225"></script>
 </body>
 </html>

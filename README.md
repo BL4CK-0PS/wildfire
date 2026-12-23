@@ -111,8 +111,23 @@ uvicorn fireline.api:app --host 127.0.0.1 --port 8000
 
 Terminal 2 — Offline Canvas dashboard:
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1 --directory frontend
+python3 scripts/serve_ui.py 127.0.0.1 8080 frontend
 ```
+
+On Windows, run the scripts from Git Bash. The older React dashboard is opt-in: `FIRELINE_UI=react ./scripts/start.sh` (needs Bun and `bun install` in `frontend/`).
+
+#### Simulating a place
+Type a town or `lat, lon` in **Place to simulate**, optionally pick a weather date, and press **Simulate this place**. The backend (`POST /api/places/scenario`) builds the scenario from:
+
+| Input | Source |
+|---|---|
+| Location, elevation, weather | Open-Meteo (no key) |
+| Vegetation, water, towns | NASA MODIS land cover, 500 m (small ponds are missed) |
+| Protected assets | Synthetic |
+
+The Bandipur, Similipal and Uttarakhand scenarios use the same sources, with ignition points from VIIRS detections.
+
+To run every test: `pip install -r requirements.txt -r requirements-ml.txt`.
 
 ### 5. Satellite API Endpoints
 
