@@ -29,7 +29,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const r = await fetch(`${S.api}${path}`, { method, signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      const r = await fetch(`${S.api}${FirelinePlace.url(path)}`, { method, signal: ctrl.signal, headers: { Accept: 'application/json' } });
       let body = null;
       try { body = await r.json(); } catch (_) { body = null; }
       if (!r.ok) { const e = new Error((body && (body.error || body.detail)) || `HTTP ${r.status}`); e.code = body && body.code; throw e; }
@@ -311,8 +311,8 @@
     const start = $('hiStart').value, end = $('hiEnd').value, model = $('hiModel').value, variable = $('hiVar').value;
     if (!start || !end || start > end) { banner('Choose a valid date range (start on or before end).'); return; }
     const params = { dataset: 'historical', products: model, start, end };
-    $('hiCsv').href = `${S.api}/api/environment/export?${qs({ ...params, format: 'csv' })}`;
-    $('hiParquet').href = `${S.api}/api/environment/export?${qs({ ...params, format: 'parquet' })}`;
+    $('hiCsv').href = `${S.api}${FirelinePlace.url(`/api/environment/export?${qs({ ...params, format: 'csv' })}`)}`;
+    $('hiParquet').href = `${S.api}${FirelinePlace.url(`/api/environment/export?${qs({ ...params, format: 'parquet' })}`)}`;
     const view = $('view-historical');
     setBusy(view, true);
     try {
@@ -366,7 +366,7 @@
         const ex = document.createElement('td');
         ['csv', 'parquet'].forEach((f) => {
           const a = document.createElement('a'); a.className = 'env-link'; a.textContent = f.toUpperCase();
-          a.href = `${S.api}/api/environment/export?${qs({ dataset: d.dataset, products: d.product_id, format: f })}`;
+          a.href = `${S.api}${FirelinePlace.url(`/api/environment/export?${qs({ dataset: d.dataset, products: d.product_id, format: f })}`)}`;
           a.setAttribute('download', ''); ex.appendChild(a); ex.appendChild(document.createTextNode(' '));
         });
         row.appendChild(ex); tb.appendChild(row);

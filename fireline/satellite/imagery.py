@@ -22,6 +22,7 @@ Design rules:
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -35,7 +36,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zlib
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
@@ -775,7 +776,22 @@ class ImageryService:
         self._memory_tiles: dict[str, tuple[float, TileResult]] = {}
         self._mem_lock = threading.Lock()
         self._mem_max = 256
+        self._places: dict[tuple[float, float], ImageryService] = {}
         self.stats = {"tile_hits": 0, "tile_misses": 0, "tile_stale": 0, "tile_errors": 0, "upstream_404": 0}
+
+    def at(self, lat: float | None, lon: float | None) -> "ImageryService":
+        """This service with its monitoring region around a place; catalogue and tile caches are shared."""
+        if lat is None or lon is None:
+            return self
+        key = (round(lat, 3), round(lon, 3))
+        if key not in self._places:
+            other = copy.copy(self)
+            lat, lon = key
+            other.config = replace(self.config, region=(
+                round(max(-180.0, lon - 0.25), 3), round(max(-90.0, lat - 0.2), 3),
+                round(min(180.0, lon + 0.25), 3), round(min(90.0, lat + 0.2), 3)))
+            self._places[key] = other
+        return self._places[key]
 
     # ---------------- capabilities ----------------
     def _caps_cache_file(self) -> Path | None:

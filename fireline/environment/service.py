@@ -9,8 +9,9 @@ import logging
 import math
 import os
 import threading
+from pathlib import Path
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Iterable
 
@@ -49,6 +50,12 @@ def _env_float(name: str, default: float) -> float:
         return v if math.isfinite(v) else default
     except ValueError:
         return default
+
+
+def region_around(lat: float, lon: float) -> tuple[float, float, float, float]:
+    """West, south, east, north of the monitored area around a place: about 50 km by 45 km."""
+    return (round(max(-180.0, lon - 0.25), 3), round(max(-90.0, lat - 0.2), 3),
+            round(min(180.0, lon + 0.25), 3), round(min(90.0, lat + 0.2), 3))
 
 
 @dataclass(frozen=True)
@@ -103,6 +110,23 @@ class EnvironmentService:
         self._locks = {k: threading.Lock() for k in ("forecast", "thermal", "historical", "imagery")}
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._places: dict[tuple[float, float], EnvironmentService] = {}
+        self._places_lock = threading.Lock()
+
+    def at(self, lat: float | None, lon: float | None) -> "EnvironmentService":
+        """This service for another place, with its own database so readings from two places never mix."""
+        if lat is None or lon is None:
+            return self
+        key = (round(lat, 3), round(lon, 3))
+        with self._places_lock:
+            if key not in self._places:
+                base = self.config.db_path
+                path = base if base == ":memory:" else str(Path(base).parent / "places" / f"{key[0]}_{key[1]}.db")
+                self._places[key] = EnvironmentService(
+                    replace(self.config, db_path=path, region=region_around(*key), point=key, collector_enabled=False),
+                    open_meteo=self.open_meteo, modis=self.modis, now_fn=self._now,
+                    imagery=self.imagery.at(*key) if self.imagery is not None else None)
+            return self._places[key]
 
     # ------------------------------------------------------------------ collection
     def _run(self, *, dataset: str, source: str, product_id: str, request: dict[str, Any],
@@ -465,4 +489,6 @@ class EnvironmentService:
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=5)
+        for service in self._places.values():
+            service.store.close()
         self.store.close()

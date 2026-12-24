@@ -179,6 +179,8 @@
       pollSeq: 0,
       pollInFlight: false,
       active: false,
+      key: null, // settings the loaded run was created with
+      createSeq: 0,
     },
     weather: {
       status: null,
@@ -232,7 +234,15 @@
       opt.textContent = sc.name;
       els.scenarioSelect.appendChild(opt);
     }
-    const first = state.scenarios[0];
+    const saved = window.FirelinePlace && window.FirelinePlace.get();
+    if (saved && saved.fuel && !state.scenarios.some(s => s.id === saved.id)) {
+      state.scenarios.push(saved); // a place looked up earlier comes back with the page
+      const opt = document.createElement('option');
+      opt.value = saved.id;
+      opt.textContent = saved.name;
+      els.scenarioSelect.appendChild(opt);
+    }
+    const first = (saved && state.scenarios.find(s => s.id === saved.id)) || state.scenarios[0];
     if (first) applyScenarioToForm(first);
   }
 
@@ -253,17 +263,59 @@
     followSite(sc);
   }
 
-  // Point the satellite panel, map and weather panel at the scenario's location.
+  // Point every live panel at the scenario's location, and remember it for the other pages.
   function followSite(sc) {
-    state.siteBbox = sc.lat == null ? null
-      : { west: sc.lon - 0.25, south: sc.lat - 0.2, east: sc.lon + 0.25, north: sc.lat + 0.2 };
-    if (!state.siteBbox) return;
+    state.site = sc.lat == null ? null : { lat: sc.lat, lon: sc.lon, name: sc.place || sc.name };
+    state.siteBbox = state.site && { west: sc.lon - 0.25, south: sc.lat - 0.2, east: sc.lon + 0.25, north: sc.lat + 0.2 };
+    if (!state.site) return;
+    if (window.FirelinePlace) window.FirelinePlace.set(sc);
     state.satellite.defaultBbox = state.siteBbox;
+    state.satellite.observations = [];
+    state.satellite.totalMatching = 0;
+    state.satellite.status = null;
+    state.satellite.error = null;
+    state.weather.status = null; // never leave another place's reading on screen
+    state.weather.error = null;
     state.imagery.view = null;
-    loadSatelliteObservations();
-    renderSatellitePanel();
+    if (currentProduct()) {
+      setImageryDate(currentProduct().latest_date);
+      state.imagery.autoSteps = 3;
+    }
     renderWeatherPanel();
     scheduleMapRedraw();
+    loadLiveData();
+  }
+
+  // The backend runs one refresh at a time; another tab or place may hold it for a few seconds.
+  async function fetchWhenFree(url, options) {
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(url, options);
+      if (res.status !== 409 || attempt === 8) return res;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+
+  const siteKey = () => (state.site ? `${state.site.lat},${state.site.lon}` : '');
+  const siteQuery = (values) => (values ? '?' + new URLSearchParams(values).toString() : '');
+  const firmsChecked = new Set();
+
+  // Live weather and fire detections for the current place, fetching them if none are stored yet.
+  async function loadLiveData() {
+    if (!state.api.available) return;
+    const key = siteKey();
+    await Promise.all([
+      (async () => {
+        const wx = await loadWeatherStatus();
+        if (key === siteKey() && wx && (!wx.current || wx.freshness !== 'recent')) await refreshWeatherData();
+      })(),
+      (async () => {
+        const [sat] = await Promise.all([loadSatelliteStatus(), loadSatelliteObservations()]);
+        if (key && key === siteKey() && sat && sat.api_configured && !firmsChecked.has(key)) {
+          firmsChecked.add(key);
+          await refreshSatelliteData();
+        }
+      })(),
+    ]);
   }
 
   function readConfigFromForm() {
@@ -768,6 +820,7 @@
 
   function drawSatelliteInset() {
     const obsList = state.satellite.observations || [];
+    if (!obsList.length) return; // an empty inset would only hide that corner of the fire
     const w = 248, h = 178;
     const x0 = els.canvas.width - w - 14;
     const y0 = els.canvas.height - h - 14;
@@ -1124,6 +1177,13 @@
       validFraction: n ? valid / n : 0,
       meanRgb: valid ? [Math.round(sr / valid), Math.round(sg / valid), Math.round(sb / valid)] : null,
     };
+    // The newest day is often blank here because the satellite has not passed over yet.
+    const prod = currentProduct();
+    if (im.pixelStats.validFraction >= 0.02) im.autoSteps = 0;
+    else if (im.autoSteps > 0 && prod) {
+      const blank = im.date, day = adjacentAvailableDate(prod, im.date, -1);
+      if (day) setTimeout(() => { if (im.date === blank) setImageryDate(day, `No image here on ${blank} yet, so this is ${day}.`, true); }, 0);
+    }
   }
 
   function niceStep(span, target) {
@@ -1427,9 +1487,10 @@
     if (els.imgProductSelect) els.imgProductSelect.disabled = !im.products.length;
   }
 
-  function setImageryDate(day, notice) {
+  function setImageryDate(day, notice, auto = false) {
     const prod = currentProduct();
     if (!prod) return false;
+    state.imagery.autoSteps = auto ? state.imagery.autoSteps - 1 : 0; // a date the person chose is kept, even if blank
     if (day && day === state.imagery.date && !notice) return true; // no-op: keep any current warning visible
     if (!productHasDate(prod, day)) {
       state.imagery.notice = `No ${prod.name} imagery for ${day || '(invalid date)'} — GIBS lists no data that day (gap or outside ${prod.earliest_date} to ${prod.latest_date}). Still showing ${state.imagery.date}.`;
@@ -1461,6 +1522,7 @@
       setImageryDate(prod.latest_date, prevDate
         ? `${prevDate} is not available for ${prod.name}; switched to its latest available date ${prod.latest_date}.`
         : null);
+      state.imagery.autoSteps = 3;
     }
   }
 
@@ -1842,7 +1904,9 @@
       return null;
     }
     try {
-      const st = await fetchJson(`${state.api.base}/api/satellite/status`, { method: 'GET' });
+      const key = siteKey();
+      const st = await fetchJson(`${state.api.base}/api/satellite/status${siteQuery(state.siteBbox)}`, { method: 'GET' });
+      if (key !== siteKey()) return null;
       state.satellite.status = st;
       if (st && st.default_bbox) state.satellite.defaultBbox = state.siteBbox || st.default_bbox;
       state.satellite.error = null;
@@ -1892,6 +1956,7 @@
 
   async function refreshSatelliteData() {
     if (!state.api.available || state.satellite.refreshing) return;
+    const key = siteKey();
     state.satellite.refreshing = true;
     state.satellite.error = null;
     if (els.btnSatRefresh) {
@@ -1902,7 +1967,7 @@
     els.satMessage.style.color = '#e8d7b3';
 
     try {
-      const res = await fetch(`${state.api.base}/api/satellite/refresh`, {
+      const res = await fetchWhenFree(`${state.api.base}/api/satellite/refresh`, {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
         body: state.siteBbox ? JSON.stringify(state.siteBbox) : undefined,
@@ -1933,6 +1998,7 @@
       if (els.btnSatRefresh) els.btnSatRefresh.textContent = 'Refresh FIRMS';
       await loadSatelliteStatus();
       await loadSatelliteObservations();
+      if (key !== siteKey()) refreshSatelliteData(); // the place changed meanwhile
     }
   }
   // ---------- Benchmark / results ----------
@@ -2201,6 +2267,8 @@
     stopPlayback();
     stopLivePolling();
     const { scenario, policy } = buildScenarioPayload();
+    const key = JSON.stringify({ scenario, policy });
+    const createSeq = ++state.liveRun.createSeq;
     const speedMs = parseInt(els.playbackSpeed.value, 10) || 400;
     const tickInterval = clamp(Math.round(speedMs * 0.45), 100, 1500);
     setAction(`Creating backend simulation run (${policyLabel(policy)}, seed ${scenario.seed}, ${scenario.steps} ticks)…`);
@@ -2214,6 +2282,8 @@
         tick_interval_ms: tickInterval,
       }),
     });
+    if (createSeq !== state.liveRun.createSeq) return null; // a newer choice replaced this one
+    state.liveRun.key = key;
     state.liveRun.runId = created.run_id;
     state.liveRun.status = created.status;
     state.liveRun.totalTicks = scenario.steps;
@@ -2229,8 +2299,25 @@
     els.timelineHint.textContent = `Connected to backend run ${created.run_id.slice(0, 8)} (real kernel frames persisted in SQLite).`;
 
     const frameData = await fetchJson(`${state.api.base}/api/runs/${created.run_id}/frames?from_tick=0&limit=50&include_grids=true`);
+    if (createSeq !== state.liveRun.createSeq) return null;
     appendBackendFrames(frameData.frames || []);
     return created;
+  }
+
+  // The loaded run no longer matches the form: another scenario, policy or fire setting was chosen.
+  function runIsOutdated() {
+    return !state.liveRun.active || !state.liveRun.runId || state.liveRun.key !== JSON.stringify(buildScenarioPayload());
+  }
+
+  function describeOutcome() {
+    const frames = state.playback.frames;
+    const last = frames[frames.length - 1];
+    if (!last || !last.metrics) return 'Simulation complete.';
+    const burned = `${Math.round(last.metrics.burned_area_ha)} ha burned`;
+    const out = frames.find(f => f.tick > 0 && f.metrics && f.metrics.active_cells === 0);
+    if (!out) return `Simulation complete: ${burned} and still burning after ${fmtTime(last.sim_minutes)}.`;
+    const hint = state.playback.policy === 'freeburn' ? '' : ' To compare without crews, choose Free-burn in Fire settings and press Start.';
+    return `Fire out at ${fmtTime(out.sim_minutes)}: ${burned}.${hint}`;
   }
 
   function scheduleLivePoll(delayMs = 350) {
@@ -2263,7 +2350,7 @@
       } else {
         stopLivePolling();
         if (data.status === 'completed') {
-          setAction(`Simulation completed (${data.current_tick}/${data.total_ticks} ticks). Scrub timeline to inspect real persisted frames.`);
+          setAction(describeOutcome());
         } else if (data.status === 'failed') {
           setAction('Backend simulation failed. Inspect run status for details.', true);
         }
@@ -2282,7 +2369,7 @@
   async function startBackendSimulation() {
     if (!state.api.available) return;
     try {
-      if (!state.liveRun.active || !state.liveRun.runId || ['completed', 'failed', 'cancelled'].includes(state.liveRun.status)) {
+      if (runIsOutdated() || ['completed', 'failed', 'cancelled'].includes(state.liveRun.status)) {
         await createBackendRun({ autoStart: false });
       }
       if (state.liveRun.status === 'created') {
@@ -2349,9 +2436,7 @@
       return;
     }
     try {
-      if (!state.liveRun.active || !state.liveRun.runId) {
-        await createBackendRun({ autoStart: false });
-      }
+      if (runIsOutdated()) await createBackendRun({ autoStart: false });
       const frame = await fetchJson(`${state.api.base}/api/runs/${state.liveRun.runId}/step`, { method: 'POST' });
       state.liveRun.status = frame.status;
       appendBackendFrames([frame]);
@@ -2398,6 +2483,12 @@
     }
   }
 
+  // What the simulation itself used, which for a past fire differs from today's weather.
+  function usedWeather() {
+    const w = state.scenario && state.scenario.weather;
+    return w ? ` The simulation used ${Math.round(w.temperature_c)} °C and ${Math.round(w.humidity_pct)}% humidity (${w.when}).` : '';
+  }
+
   function renderWeatherPanel() {
     if (!els.wxPanelPill) return;
     const st = state.weather.status;
@@ -2417,22 +2508,12 @@
       return;
     }
     if (els.btnWxRefresh) els.btnWxRefresh.disabled = state.weather.refreshing;
-    const site = state.scenario && state.scenario.weather;
-    if (site) { // the simulated place's own weather replaces the fixed monitoring station
-      setPill(els.wxStatusPill, 'WX: SIMULATED PLACE', 'pill-ok');
-      setPill(els.wxPanelPill, 'SIMULATED PLACE', 'pill-ok');
-      els.wxTemp.textContent = `${Number(site.temperature_c).toFixed(1)} °C`;
-      els.wxHumidity.textContent = `${Number(site.humidity_pct).toFixed(0)}%`;
-      els.wxWind.textContent = `${Number(site.wind_ms).toFixed(1)} m/s from ${Math.round(site.wind_from_deg)}°`;
-      els.wxPrecip.textContent = '—';
-      els.wxObserved.textContent = site.when;
-      els.wxFreshness.textContent = 'AS SIMULATED';
-      els.wxMessage.textContent = `Weather used for ${state.scenario.name}.`; els.wxMessage.style.color = '';
+    if (!st) {
+      [els.wxTemp, els.wxHumidity, els.wxWind, els.wxPrecip, els.wxObserved, els.wxFreshness].forEach(n => { n.textContent = '—'; });
       els.wxForecastList.innerHTML = '';
-      if (els.btnWxRefresh) els.btnWxRefresh.disabled = true;
+      if (state.site) els.wxMessage.textContent = state.weather.error || `Loading weather for ${state.site.name}…`;
       return;
     }
-    if (!st) return;
     const pClass = wxPillClass(st);
     setPill(els.wxStatusPill, `WX: ${st.state_label}`, pClass);
     setPill(els.wxPanelPill, st.state_label, pClass);
@@ -2469,7 +2550,7 @@
       els.wxMessage.textContent = 'No weather observation cached yet. Click Refresh Weather to query Open-Meteo.';
       els.wxMessage.style.color = '#bcb7ab';
     } else {
-      els.wxMessage.textContent = `Open-Meteo (${Number(st.latitude).toFixed(2)}°N, ${Number(st.longitude).toFixed(2)}°E) · Current analysis vs forecast.`;
+      els.wxMessage.textContent = `Live weather for ${state.site ? state.site.name : `${Number(st.latitude).toFixed(2)}, ${Number(st.longitude).toFixed(2)}`}.${usedWeather()}`;
       els.wxMessage.style.color = '#bcb7ab';
     }
 
@@ -2493,7 +2574,9 @@
       return null;
     }
     try {
-      const st = await fetchJson(`${state.api.base}/api/weather/current`, { method: 'GET' });
+      const key = siteKey();
+      const st = await fetchJson(`${state.api.base}/api/weather/current${siteQuery(state.site && { lat: state.site.lat, lon: state.site.lon })}`, { method: 'GET' });
+      if (key !== siteKey()) return null;
       state.weather.status = st;
       state.weather.error = null;
       renderWeatherPanel();
@@ -2507,6 +2590,7 @@
 
   async function refreshWeatherData() {
     if (!state.api.available || state.weather.refreshing) return;
+    const key = siteKey();
     state.weather.refreshing = true;
     state.weather.error = null;
     if (els.btnWxRefresh) {
@@ -2514,7 +2598,7 @@
       els.btnWxRefresh.textContent = 'Refreshing…';
     }
     try {
-      const res = await fetch(`${state.api.base}/api/weather/refresh`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+      const res = await fetchWhenFree(`${state.api.base}/api/weather/refresh${siteQuery(state.site && { lat: state.site.lat, lon: state.site.lon })}`, { method: 'POST', headers: { 'Accept': 'application/json' } });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         state.weather.error = (data && data.error) || `Weather refresh failed (HTTP ${res.status}).`;
@@ -2525,6 +2609,7 @@
       state.weather.refreshing = false;
       if (els.btnWxRefresh) els.btnWxRefresh.textContent = 'Refresh Weather';
       await loadWeatherStatus();
+      if (key !== siteKey()) refreshWeatherData(); // the place changed meanwhile
     }
   }
 
@@ -2570,6 +2655,11 @@
       // Keep playback scenario meta in sync for labels
       renderCurrentFrame();
       setAction(`Scenario loaded: ${sc.name}.`);
+      if (state.api.available) {
+        createBackendRun({ autoStart: false })
+          .then(run => { if (run) setAction(`${sc.name} is ready. Press Start.`); })
+          .catch(err => setAction(`Could not load ${sc.name}: ${err.message}`, true));
+      }
     });
 
     els.policySelect.addEventListener('change', () => {
@@ -2914,11 +3004,7 @@
       setAction('Backend connected. Ready to create/start a live simulation run.');
       // GIBS catalog can take ~20 s on a cold backend; load it without blocking the dashboard.
       loadImageryProducts();
-      await Promise.all([
-        loadSatelliteStatus(),
-        loadSatelliteObservations(),
-        loadWeatherStatus(),
-      ]);
+      loadLiveData(); // slow sources must not hold up the simulation
       try {
         await createBackendRun({ autoStart: false });
       } catch (err) {

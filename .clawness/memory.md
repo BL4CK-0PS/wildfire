@@ -9,3 +9,5 @@
 
 ## Lessons
 - api_schemas.py RunResultResponse is extra=forbid: new orchestrator summary keys need a field or /results 500s
+- React UI (FIRELINE_UI=react) is outdated; place/fire features exist only in static frontend/app.js
+- places.py: Open-Meteo elevation bills per point (hourly quota); use terrain tiles. Never put keys in .env.example

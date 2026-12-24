@@ -369,3 +369,4 @@ select:focus, input:focus, button:focus { outline-color: var(--ember); }
 .directive-card, .history-item, .sat-obs-item { background: var(--bg); border: 0; border-radius: 6px; }
 @media (max-width: 1400px) { .workspace { grid-template-columns: 280px minmax(0, 1fr); } }
 @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } .topbar { flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 12px; } .status-cluster { margin-left: 0; } }
+@media (min-width: 901px) { .metrics-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } .metric-value { font-size: 18px; } }

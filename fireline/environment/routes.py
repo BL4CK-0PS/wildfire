@@ -6,7 +6,7 @@ import asyncio
 from datetime import date, timedelta
 from typing import Any, Callable
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import ml
@@ -14,14 +14,21 @@ from .http import SourceError
 from .modis_lst import PRODUCTS as LST_PRODUCTS
 from .service import EnvironmentError_, EnvironmentService
 
-router = APIRouter(prefix="/api/environment", tags=["Environmental Data"])
+def _place(request: Request, lat: float | None = Query(None, ge=-85, le=85), lon: float | None = Query(None, ge=-180, le=180)) -> None:
+    """Optional location for every endpoint here; without it the configured monitoring region is used."""
+    if (lat is None) != (lon is None):
+        raise HTTPException(status_code=422, detail="lat and lon must be given together")
+    request.state.place = (lat, lon)
+
+
+router = APIRouter(prefix="/api/environment", tags=["Environmental Data"], dependencies=[Depends(_place)])
 
 
 def _svc(request: Request) -> EnvironmentService:
     svc = getattr(request.app.state, "environment_service", None)
     if svc is None:
         raise EnvironmentError_("environmental data service not configured", code="not_configured", status=503)
-    return svc
+    return svc.at(*request.state.place)
 
 
 def _err(exc: Exception) -> JSONResponse:

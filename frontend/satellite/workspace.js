@@ -87,7 +87,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const resp = await fetch(`${S.api}${path}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      const resp = await fetch(`${S.api}${FirelinePlace.url(path)}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
       let body = null;
       try { body = await resp.json(); } catch (_) { body = null; }
       if (!resp.ok) {
@@ -206,7 +206,7 @@
       L.rectangle(b, { pane: 'overlayLines', color: '#f2b35b', weight: 1.5, dashArray: '6 4', fill: false, interactive: false, className: 'sw-region' }),
       L.marker([r.north, r.west], {
         pane: 'overlayLines', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'sw-region-label', html: '<span>Monitoring region · Nilgiris / Ooty</span>', iconSize: null, iconAnchor: [0, 22] }),
+        icon: L.divIcon({ className: 'sw-region-label', html: `<span>${escapeHtml(FirelinePlace.name())}</span>`, iconSize: null, iconAnchor: [0, 22] }),
       }),
     ]);
     if (S.layersOn.region) regionLayer.addTo(map);
@@ -380,10 +380,20 @@
       const m = measureRendered(map, [baseLayer], { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
       S.pixels = { inView: true, partial: !fullRegion, ...m, productId: baseLayer.productId, day: baseLayer.day };
       measureTemperature();
+      skipBlankDay();
     } catch (e) {
       S.pixels = { inView: true, error: String(e && e.message || e) };
     }
     renderStatus();
+  }
+  // The newest day is often blank here because the satellite has not passed over yet.
+  function skipBlankDay() {
+    const px = S.pixels;
+    if (!S.autoSteps || !px.inView || px.partial || px.day !== S.date) return;
+    if (px.validFraction > 0.02) { S.autoSteps = 0; return; }
+    const blank = S.date, day = adjacentDate(-1);
+    S.autoSteps -= 1;
+    if (day) setDate(day, { source: 'auto' }).then(() => setNotice(`No image over ${FirelinePlace.name()} on ${blank} yet, so this is ${day}.`, 'info'));
   }
   window.__sat.measureView = () => (baseLayer ? measureRendered(map, [baseLayer], { x: 0, y: 0, width: map.getSize().x, height: map.getSize().y }) : null);
 
@@ -584,6 +594,7 @@
     if (!p || !p.available) return;
     S.productId = pid;
     S.notice = null;
+    S.autoSteps = 0;
     renderProductList();
     const prevDate = S.date;
     loadLegend(pid);
@@ -606,6 +617,7 @@
       S.date = prevDate;
     } else {
       S.date = p.latest_date;
+      S.autoSteps = 3;
       if (prevDate && !initial && prevDate !== S.date) setNotice(`${p.name} has no imagery for ${prevDate}; showing its latest date (${S.date}).`, 'info');
     }
     afterSelectionChange();
@@ -682,6 +694,7 @@
   }
 
   async function setDate(day, { source } = {}) {
+    if (source !== 'auto') S.autoSteps = 0; // the person chose a date: keep it even if it is blank
     const p = S.products.get(S.productId);
     if (!p || !day) return;
     if (day === S.date) { renderDateControls(); return; }

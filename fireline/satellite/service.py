@@ -39,6 +39,11 @@ def _is_auth_error_text(text: Any) -> bool:
     return "authentication" in lower or "map_key" in lower
 
 
+def _covers(outer: dict[str, float] | None, inner: BoundingBox, tolerance: float = 0.01) -> bool:
+    return bool(outer) and (outer["west"] <= inner.west + tolerance and outer["south"] <= inner.south + tolerance
+                            and outer["east"] >= inner.east - tolerance and outer["north"] >= inner.north - tolerance)
+
+
 class SatelliteService:
     """Coordinates configuration, ingestion, persistence queries, status, and scheduler."""
 
@@ -103,15 +108,19 @@ class SatelliteService:
             return ("delayed", round(age_minutes, 1))
         return ("stale", round(age_minutes, 1))
 
-    def get_status(self) -> dict[str, Any]:
+    def get_status(self, bbox: BoundingBox | None = None) -> dict[str, Any]:
         """Compute honest operational status separating reachability, fetch time, and observation age."""
         now = self._now_fn()
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
 
         last_attempt = self.store.get_latest_satellite_ingestion(successful_only=False)
-        last_success = self.store.get_latest_satellite_ingestion(successful_only=True)
-        bb = self.config.bbox
+        bb = bbox or self.config.bbox
+        if bbox is None:
+            last_success = self.store.get_latest_satellite_ingestion(successful_only=True)
+        else:  # only a check that covered this area says anything about it
+            last_success = next((i for i in self.store.list_satellite_ingestions(limit=200)
+                                 if i["status"] in ("ok", "empty", "partial") and _covers(i.get("bbox"), bbox)), None)
         # Freshness describes the monitored region, so it is computed from detections inside the bbox.
         latest_obs_utc = self.store.get_latest_satellite_observation_timestamp_in_bbox(
             west=bb.west, south=bb.south, east=bb.east, north=bb.north
@@ -185,8 +194,8 @@ class SatelliteService:
             "observation_count": total_count,
             "observation_count_in_bbox": bbox_count,
             "sources": list(self.config.sources),
-            "default_bbox": self.config.bbox.to_dict(),
-            "bbox_dimensions_km": approx_bbox_dimensions_km(self.config.bbox),
+            "default_bbox": bb.to_dict(),
+            "bbox_dimensions_km": approx_bbox_dimensions_km(bb),
             "day_range": self.config.day_range,
             "poll_interval_seconds": self.config.poll_interval_s,
             "scheduler_enabled": self.config.scheduler_enabled,

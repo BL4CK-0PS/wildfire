@@ -121,7 +121,8 @@ Type a town or `lat, lon` in **Place to simulate**, optionally pick a weather da
 
 | Input | Source |
 |---|---|
-| Location, elevation, weather | Open-Meteo (no key) |
+| Location, weather | Open-Meteo (no key, hourly limit) |
+| Elevation | AWS open terrain tiles (no key), one height per 100 m cell |
 | Vegetation, water, towns | NASA MODIS land cover, 500 m (small ponds are missed) |
 | Protected assets | Synthetic |
 

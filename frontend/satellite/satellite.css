@@ -371,3 +371,6 @@ a { color: var(--accent); }
   .sw-ws-tabs { flex: 1 1 0; min-width: 0; max-width: none; margin-left: 4px; }
   .sw-nav-right { flex: 0 0 auto; }
 }
+
+.place-label { color: var(--text-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.place-label strong { color: var(--text); font-weight: 600; }

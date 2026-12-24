@@ -217,8 +217,12 @@ def create_app(
             )
         return service
 
-    def get_imagery_service(request: Request) -> ImageryService:
-        return request.app.state.imagery_service
+    def get_imagery_service(
+        request: Request,
+        lat: float | None = Query(default=None, ge=-85.0, le=85.0),
+        lon: float | None = Query(default=None, ge=-180.0, le=180.0),
+    ) -> ImageryService:
+        return request.app.state.imagery_service.at(lat, lon)
 
     def imagery_error_response(exc: ImageryError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": str(exc), "code": exc.code})
@@ -270,7 +274,7 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except SourceError as exc:
             if exc.status == 429:
-                raise HTTPException(status_code=503, detail="The weather service is busy. Wait a minute, then try again.") from exc
+                raise HTTPException(status_code=503, detail="The weather services are over their hourly limit. Try again within the hour.") from exc
             raise HTTPException(status_code=502, detail=f"A map or weather service failed: {exc}") from exc
         except (KeyError, IndexError) as exc:
             raise HTTPException(status_code=502, detail="The weather service sent an incomplete reply.") from exc
@@ -607,9 +611,20 @@ def create_app(
         tags=["Satellite"],
     )
     def get_satellite_status(
+        west: float | None = Query(default=None, ge=-180.0, le=180.0),
+        south: float | None = Query(default=None, ge=-90.0, le=90.0),
+        east: float | None = Query(default=None, ge=-180.0, le=180.0),
+        north: float | None = Query(default=None, ge=-90.0, le=90.0),
         sat: SatelliteService = Depends(get_satellite_service),
     ) -> SatelliteStatusResponse:
-        return SatelliteStatusResponse.model_validate(sat.get_status())
+        """Feed status for an area (default: the configured region)."""
+        area = None
+        if None not in (west, south, east, north):
+            try:
+                area = BoundingBox(west=west, south=south, east=east, north=north)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return SatelliteStatusResponse.model_validate(sat.get_status(area))
 
     @application.get(
         "/api/satellite/observations",
@@ -834,9 +849,11 @@ def create_app(
         tags=["Weather"],
     )
     def get_weather_status(
+        lat: float | None = Query(default=None, ge=-90.0, le=90.0),
+        lon: float | None = Query(default=None, ge=-180.0, le=180.0),
         wx: WeatherService = Depends(get_weather_service),
     ) -> WeatherStatusResponse:
-        return WeatherStatusResponse.model_validate(wx.get_current())
+        return WeatherStatusResponse.model_validate(wx.get_current(lat=lat, lon=lon))
 
     @application.post(
         "/api/weather/refresh",

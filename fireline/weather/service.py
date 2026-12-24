@@ -355,15 +355,17 @@ class WeatherService:
             return ("delayed", round(age_min, 1))
         return ("stale", round(age_min, 1))
 
-    def get_current(self) -> dict[str, Any]:
-        """Return latest persisted observed weather plus upcoming forecast records."""
-        observed_rows = self.store.get_weather_records(record_kind="observed", limit=1)
+    def get_current(self, *, lat: float | None = None, lon: float | None = None) -> dict[str, Any]:
+        """Latest stored weather and upcoming forecast for a place (default: the configured one)."""
+        lat = self.config.latitude if lat is None else float(lat)
+        lon = self.config.longitude if lon is None else float(lon)
+        observed_rows = self.store.get_weather_records(record_kind="observed", limit=1, place=(lat, lon))
         current = observed_rows[0] if observed_rows else None
         freshness, age_min = self._classify_freshness(current["observed_at_utc"] if current else None)
 
         now_iso = self._now_fn().astimezone(timezone.utc).isoformat()
         forecast_rows = [
-            r for r in self.store.get_weather_records(record_kind="forecast", limit=48)
+            r for r in self.store.get_weather_records(record_kind="forecast", limit=48, place=(lat, lon))
             if r["observed_at_utc"] >= now_iso[:13]  # keep current hour onward
         ][: self.config.forecast_hours]
 
@@ -400,8 +402,8 @@ class WeatherService:
             "state_label": state_label,
             "freshness": freshness,
             "age_minutes": age_min,
-            "latitude": self.config.latitude,
-            "longitude": self.config.longitude,
+            "latitude": lat,
+            "longitude": lon,
             "last_attempt_utc": last_attempt,
             "last_success_utc": last_success,
             "current": current,

@@ -103,7 +103,7 @@
               <input id="moistureInput" type="number" min="0.05" max="0.8" step="0.01" value="0.25">
             </label>
           </div>
-          <p class="hint" id="configNote">Change any value, then press Load.</p></div>
+          <p class="hint" id="configNote">Change any value, then press Start.</p></div>
 </details>
 
         <details class="panel fold">
@@ -285,7 +285,7 @@
             <div class="btn-row">
               <button class="btn btn-sm" id="btnWxRefresh" type="button">Refresh Weather</button>
             </div>
-            <p class="hint" id="wxMessage">Checking backend weather status…</p>
+            <p class="hint" id="wxMessage" aria-live="polite">Checking backend weather status…</p>
             <div class="wx-forecast-list" id="wxForecastList"></div>
           </div>
 </details>
@@ -369,6 +369,7 @@
     </main>
   </div>
 
-  <script src="app.js?v=20261225"></script>
+  <script src="place.js"></script>
+  <script src="app.js?v=20261227"></script>
 </body>
 </html>

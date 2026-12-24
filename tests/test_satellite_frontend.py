@@ -88,6 +88,8 @@ async function runScenario(name, fetchMock) {
     URLSearchParams,
     setInterval: () => 1,
     clearInterval: () => {},
+    setTimeout: () => 1,
+    clearTimeout: () => {},
     document: {
       readyState: 'complete',
       getElementById: getEl,
@@ -309,7 +311,33 @@ async function runScenario(name, fetchMock) {
   assert.strictEqual(elsEmpty.satStatusPill.textContent, 'SAT: NO DETECTIONS');
   assert.ok(elsEmpty.satMessage.textContent.includes('zero active-fire detections'));
 
-  console.log(JSON.stringify({ ok: true, scenarios: 5 }));
+  // Scenario 6: choosing another scenario, or editing a setting, must change what Start runs
+  const created = [];
+  const two = { scenarios: ['first', 'second'].map((id, i) => ({ ...scenarioJson.scenarios[0], id, name: id, seed: i + 1 })) };
+  const elsSwitch = await runScenario('switch', async (url, opts) => {
+    const mk = (obj, status=200) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(obj) });
+    if (url.endsWith('data/scenarios.json')) return mk(two);
+    if (url.endsWith('/api/health')) return mk({ status: 'ok' });
+    if (url.endsWith('/api/runs')) { created.push(JSON.parse(opts.body)); return mk({ run_id: 'run-' + created.length, status: 'created' }, 202); }
+    if (url.endsWith('/start')) return mk({ status: 'running', started: url });
+    if (url.includes('/frames')) return mk({ status: 'created', frames: [] });
+    return mk({}, 404);
+  });
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  elsSwitch.scenarioSelect.value = 'second';
+  elsSwitch.scenarioSelect.dispatch('change');
+  await settle();
+  assert.strictEqual(created.at(-1).scenario.scenario_id, 'second');
+  const before = created.length;
+  elsSwitch.btnStart.dispatch('click');
+  await settle();
+  assert.strictEqual(created.length, before, 'Start reuses the loaded run when nothing changed');
+  elsSwitch.policySelect.value = 'freeburn';
+  elsSwitch.btnStart.dispatch('click');
+  await settle();
+  assert.strictEqual(created.at(-1).policy, 'freeburn');
+
+  console.log(JSON.stringify({ ok: true, scenarios: 6 }));
 })().catch((err) => {
   console.error(err);
   process.exit(1);
@@ -337,4 +365,4 @@ def test_frontend_satellite_rendering_and_offline_behavior() -> None:
     assert proc.returncode == 0, f"Frontend test failed:\nSTDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
     payload = json.loads(proc.stdout.strip())
     assert payload["ok"] is True
-    assert payload["scenarios"] == 5
+    assert payload["scenarios"] == 6

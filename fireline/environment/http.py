@@ -51,7 +51,7 @@ class JsonClient:
 
     def get_bytes(self, base: str, params: dict[str, Any]) -> bytes:
         """GET base?params and return the raw body, for images."""
-        url = f"{base}?{urllib.parse.urlencode(params, safe=',:')}"
+        url = f"{base}?{urllib.parse.urlencode(params, safe=',:')}" if params else base
         try:
             status, body = self._get(url, self.timeout_s)
         except (TimeoutError, OSError) as exc:  # URLError is an OSError

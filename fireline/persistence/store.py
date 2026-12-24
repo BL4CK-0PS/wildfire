@@ -1013,30 +1013,24 @@ class RunStore:
         *,
         record_kind: str | None = None,
         limit: int = 24,
+        place: tuple[float, float] | None = None,
     ) -> list[dict[str, Any]]:
+        """Stored weather, optionally of one kind and only for one (lat, lon)."""
         safe_limit = max(1, min(int(limit), 168))
-        order_dir = "DESC" if record_kind == "observed" else "ASC"
+        order_dir = "ASC" if record_kind not in (None, "observed") else "DESC"
+        where, args = ["1 = 1"], []
+        if record_kind is not None:
+            where.append("record_kind = ?")
+            args.append(record_kind)
+        if place is not None:
+            where.append("ABS(latitude - ?) < 0.0001 AND ABS(longitude - ?) < 0.0001")
+            args.extend(place)
         with self._lock:
             conn = self._get_conn()
-            if record_kind is not None:
-                rows = conn.execute(
-                    f"""
-                    SELECT * FROM weather_records
-                    WHERE record_kind = ?
-                    ORDER BY observed_at_utc {order_dir}
-                    LIMIT ?
-                    """,
-                    (record_kind, safe_limit),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    """
-                    SELECT * FROM weather_records
-                    ORDER BY observed_at_utc DESC
-                    LIMIT ?
-                    """,
-                    (safe_limit,),
-                ).fetchall()
+            rows = conn.execute(
+                f"SELECT * FROM weather_records WHERE {' AND '.join(where)} ORDER BY observed_at_utc {order_dir} LIMIT ?",
+                (*args, safe_limit),
+            ).fetchall()
             return [
                 {
                     "record_id": r["record_id"],

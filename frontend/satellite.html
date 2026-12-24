@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Satellite Monitoring — THE FIRELINE</title>
-  <meta name="description" content="NASA GIBS satellite imagery workspace for the Nilgiris / Ooty monitoring region.">
+  <meta name="description" content="NASA GIBS satellite imagery workspace for the place chosen on the dashboard.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="satellite/satellite.css">
@@ -38,6 +38,7 @@
       <span class="sw-source" title="Imagery source: NASA Global Imagery Browse Services">
         <span class="sw-source-label">Source</span> NASA GIBS
       </span>
+      <span class="place-label" title="Chosen on the Simulate page">Place: <strong data-place></strong></span>
       <span class="sw-status" id="navStatus" data-state="loading" role="status" aria-live="polite" title="Imagery retrieval status">
         <span class="sw-dot" aria-hidden="true"></span><span id="navStatusText">Loading</span>
       </span>
@@ -103,7 +104,7 @@
           </label>
           <label class="sw-toggle">
             <input type="checkbox" id="chkRegion" checked>
-            <span class="sw-toggle-text"><strong>Monitoring region outline</strong><small>Nilgiris / Ooty</small></span>
+            <span class="sw-toggle-text"><strong>Monitoring region outline</strong><small data-place></small></span>
           </label>
           <label class="sw-toggle">
             <input type="checkbox" id="chkGrid">
@@ -275,6 +276,7 @@
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="satellite/gibs-layer.js"></script>
+  <script src="place.js"></script>
   <script src="satellite/workspace.js"></script>
 </body>
 </html>

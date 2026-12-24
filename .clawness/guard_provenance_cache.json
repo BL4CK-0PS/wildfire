@@ -1,0 +1,14 @@
+{
+  "api.open-meteo.com": {
+    "verdict": true,
+    "ts": 1798004885.1865983
+  },
+  "archive-api.open-meteo.com": {
+    "verdict": true,
+    "ts": 1798004885.2228832
+  },
+  "geocoding-api.open-meteo.com": {
+    "verdict": true,
+    "ts": 1798004885.2398415
+  }
+}
